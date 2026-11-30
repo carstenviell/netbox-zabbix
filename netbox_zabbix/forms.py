@@ -33,7 +33,7 @@ class CatalogMixin:
 class ZabbixSettingsForm(forms.ModelForm):
     class Meta:
         model = ZabbixSettings
-        fields = ('url', 'token_env', 'verify_tls', 'ca_bundle', 'timeout')
+        fields = ('url', 'token_env', 'verify_tls', 'ca_bundle', 'timeout', 'netbox_url')
 
 
 class SNMPProfileForm(NetBoxModelForm):

@@ -17,15 +17,15 @@ from .custom_fields import CF_HOSTID, ensure_custom_fields
 from .jobs import changelog_context
 from .models import MonitoringProfile, SNMPProfile, ZabbixHost, ZabbixSettings
 from .sync import (AVAILABILITY_KEY, CATALOG_KEY, apply, assign, availability_of, catalog, daily_links, desired,
-                   disable_orphaned, fetch, reject_suggestion, resolve_profile, technical_name)
+                   disable_orphaned, fetch, reject_suggestion, resolve_profile, technical_name, today)
 
 LOG = logging.getLogger('netbox_zabbix.tests')
 
 
 def zhost(hostid, host, ip, groups=('2',), templates=('10001',), status='0', itype='1', port='10050', details=None,
-          name=None):
+          name=None, tags=(), macros=()):
     return {'hostid': hostid, 'host': host, 'name': name or host, 'status': status, 'monitored_by': '0',
-            'proxyid': '0', 'hostgroups': [{'groupid': g} for g in groups],
+            'proxyid': '0', 'hostgroups': [{'groupid': g} for g in groups], 'tags': list(tags), 'macros': list(macros),
             'parentTemplates': [{'templateid': t} for t in templates],
             'interfaces': [{'interfaceid': hostid + '1', 'type': itype, 'main': '1', 'useip': '1', 'ip': ip, 'dns': '',
                             'port': port, 'details': details or [], 'available': '1', 'error': ''}]}
@@ -63,17 +63,29 @@ class FakeClient:
                 'hostid': hostid, 'host': params['host'], 'name': params['name'], 'status': str(params['status']),
                 'monitored_by': str(params.get('monitored_by', 0)), 'proxyid': params.get('proxyid', '0'),
                 'hostgroups': params['groups'], 'parentTemplates': params['templates'],
+                'tags': params.get('tags', []),
+                'macros': [{**m, 'hostmacroid': hostid + '7'} for m in params.get('macros', [])],
                 'interfaces': [{**i, 'interfaceid': hostid + '1', 'type': str(i['type']), 'main': '1',
                                 'port': str(i['port']), 'available': '1'} for i in params.get('interfaces', [])]}
             return {'hostids': [hostid]}
         if method == 'host.update':
             host = self.hosts[params['hostid']]
-            for key, target in (('name', 'name'), ('groups', 'hostgroups'), ('templates', 'parentTemplates')):
+            for key, target in (('name', 'name'), ('groups', 'hostgroups'), ('templates', 'parentTemplates'),
+                                ('tags', 'tags')):
                 if key in params:
                     host[target] = params[key]
             if 'status' in params:
                 host['status'] = str(params['status'])
             return {'hostids': [params['hostid']]}
+        if method == 'usermacro.create':
+            self.hosts[params['hostid']]['macros'].append({**params, 'hostmacroid': params['hostid'] + '8'})
+            return {'hostmacroids': [params['hostid'] + '8']}
+        if method == 'usermacro.update':
+            for host in self.hosts.values():
+                for macro in host['macros']:
+                    if macro['hostmacroid'] == params['hostmacroid']:
+                        macro['value'] = params['value']
+            return {'hostmacroids': [params['hostmacroid']]}
         if method == 'hostinterface.update':
             for host in self.hosts.values():
                 for iface in host['interfaces']:
@@ -224,6 +236,8 @@ class SyncTests(Base):
         self.sw.refresh_from_db()
         self.assertEqual((row.state, row.synced, row.managed), ('ok', True, True))
         self.assertEqual(self.sw.custom_field_data[CF_HOSTID], int(row.hostid))
+        self.assertEqual(params['tags'], [{'tag': 'netbox', 'value': today()}])
+        self.assertNotIn('macros', params)  # no NetBox URL configured: no link
 
     def test_update_only_changes_and_interface_in_place(self):
         client = FakeClient([zhost('20', 'srv01', '10.0.0.99', templates=())])
@@ -239,7 +253,8 @@ class SyncTests(Base):
         with changelog_context(None):
             apply([row], client, LOG)
         updates = [p for m, p in client.calls if m == 'host.update']
-        self.assertEqual(updates, [{'hostid': '20', 'templates': [{'templateid': '10001'}]}])
+        self.assertEqual(updates, [{'hostid': '20', 'templates': [{'templateid': '10001'}],
+                                    'tags': [{'tag': 'netbox', 'value': today()}]}])
         self.assertIn(('hostinterface.update', {'interfaceid': '201', 'useip': 1, 'ip': '10.0.0.1'}), client.calls)
         self.assertNotIn('hostinterface.create', client.methods())
         row.refresh_from_db()
@@ -252,11 +267,46 @@ class SyncTests(Base):
         self.fetch(client)
         row = assign(ZabbixHost.objects.get(hostid='30'), self.sw)
         self.assertEqual((row.groupids, row.interface_type, row.snmp_profile), (['2', '5'], 'snmp', self.snmp))
-        self.assertEqual((row.state, row.changes), ('ok', []))  # first sync changes nothing
+        # first sync only adds the origin tag (date of takeover)
+        self.assertEqual((row.state, row.changes), ('pending', [f'Set tag netbox: {today()}']))
         self.sw.refresh_from_db()
         self.assertEqual(self.sw.custom_field_data[CF_HOSTID], 30)
         with self.assertRaises(ValidationError):
             assign(ZabbixHost.objects.get(hostid='30'), self.dev)
+
+    def set_netbox_url(self):
+        settings = ZabbixSettings.load()
+        settings.netbox_url = 'https://nb.example/'
+        settings.save()
+        return f'https://nb.example/dcim/devices/{self.dev.pk}/?zabbix='
+
+    def test_create_sets_tag_and_link(self):
+        link = self.set_netbox_url()
+        client = FakeClient()
+        self.fetch(client)
+        with changelog_context(None):
+            apply([self.row(self.dev)], client, LOG)
+        params = dict(client.calls)['host.create']
+        self.assertEqual(params['macros'], [{'macro': '{$NETBOX_URL}', 'value': link}])
+        self.assertEqual(self.row(self.dev).state, 'ok')
+
+    def test_takeover_adds_tag_keeps_foreign_tags_and_date(self):
+        link = self.set_netbox_url()
+        client = FakeClient([zhost('60', 'srv01', '10.0.0.1', tags=[{'tag': 'env', 'value': 'prod'}],
+                                   macros=[{'hostmacroid': '61', 'macro': '{$NETBOX_URL}', 'value': 'old'},
+                                           {'hostmacroid': '62', 'macro': '{$OTHER}', 'value': 'x'}])])
+        self.fetch(client)
+        row = assign(ZabbixHost.objects.get(hostid='60'), self.dev)
+        self.assertEqual(row.changes, [f'Set tag netbox: {today()}', 'Set NetBox link'])
+        with changelog_context(None):
+            apply([row], client, LOG)
+        host = client.hosts['60']
+        self.assertEqual(host['tags'], [{'tag': 'env', 'value': 'prod'}, {'tag': 'netbox', 'value': today()}])
+        self.assertIn(('usermacro.update', {'hostmacroid': '61', 'value': link}), client.calls)
+        self.assertEqual(host['macros'][1]['value'], 'x')  # other host macros untouched
+        host['tags'][1]['value'] = '2020-01-01'  # date of takeover is never changed
+        self.fetch(client)
+        self.assertEqual((self.row(self.dev).state, self.row(self.dev).changes), ('ok', []))
 
     def test_daily_disables_hosts_of_deleted_objects(self):
         client = FakeClient()

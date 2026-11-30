@@ -6,6 +6,14 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.2.0] – 2026-11-30
+### Added
+- Hosts synced by NetBox get the tag `netbox` with the date NetBox took them over (set once, never changed; other tags stay).
+- Link from Zabbix to NetBox: host macro `{$NETBOX_URL}` with the object link, used by a global URL script in the host context menu (problems, dashboards, maps). Hosts not from NetBox search NetBox by host name via a global fallback macro. New setting *NetBox URL*; the settings page shows the one-time Zabbix setup.
+
+### Changed
+- After the update, hosts synced before show *Changes pending* once (tag and link missing). The next sync or daily run adds them; the date is the day of that sync.
+
 ## [0.1.1] – 2026-11-30
 ### Security
 - Own host groups and templates on a device/VM now require the permission to change monitoring profiles. Before, anyone who could edit an object could put its host into any Zabbix host group or link any template, i.e. change Zabbix permissions and what runs on the host. The settings page of an object also respects object permission constraints on the Zabbix host row.

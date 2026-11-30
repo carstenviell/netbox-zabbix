@@ -26,5 +26,29 @@
       <button type="submit" class="btn btn-outline-secondary"><i class="mdi mdi-lan-connect"></i> {% trans "Test connection" %}</button>
     </form>
   </div>
+  <div class="card mt-3">
+    <h2 class="card-header">{% trans "Link in the Zabbix context menu (set up once in Zabbix)" %}</h2>
+    <div class="card-body">
+      <p>{% trans "Every host synced by NetBox gets the tag netbox (date of takeover) and the host macro {$NETBOX_URL} with the link to its NetBox object. To show the link in the host menu (e.g. in the dashboard under current problems), a Zabbix Super admin creates once:" %}</p>
+      <ol>
+        <li>{% trans "Alerts → Scripts → Create script:" %}
+          <table class="table table-sm mt-1 mb-2">
+            <tr><th>{% trans "Name" %}</th><td><code>NetBox</code></td></tr>
+            <tr><th>{% trans "Scope" %}</th><td>{% trans "Manual host action" %}</td></tr>
+            <tr><th>{% trans "Type" %}</th><td>URL</td></tr>
+            <tr><th>URL</th><td><code>{$NETBOX_URL}{HOST.HOST}</code></td></tr>
+            <tr><th>{% trans "Open in new window" %}</th><td>✓</td></tr>
+          </table>
+        </li>
+        <li>{% trans "Administration → Macros → global macro (link for hosts that do not come from NetBox: search by host name):" %}
+          <table class="table table-sm mt-1 mb-0">
+            <tr><th>{% trans "Macro" %}</th><td><code>{$NETBOX_URL}</code></td></tr>
+            <tr><th>{% trans "Value" %}</th><td><code>{{ settings.search_url|default:"https://netbox.example.local/search/?q=" }}</code></td></tr>
+          </table>
+        </li>
+      </ol>
+      {% if not settings.netbox_url %}<div class="alert alert-info mb-0">{% trans "Set the NetBox URL above first, otherwise no link is written to the hosts." %}</div>{% endif %}
+    </div>
+  </div>
   {% if settings.last_sync %}<p class="text-muted mt-3">{% trans "Last daily sync" %}: {{ settings.last_sync }}</p>{% endif %}
 {% endblock %}

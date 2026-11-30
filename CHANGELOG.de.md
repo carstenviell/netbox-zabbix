@@ -6,6 +6,14 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Ve
 
 ## [Unveröffentlicht]
 
+## [0.2.0] – 2026-11-30
+### Neu
+- Von NetBox synchronisierte Hosts erhalten das Tag `netbox` mit dem Datum der Übernahme durch NetBox (einmal gesetzt, nie geändert; andere Tags bleiben).
+- Link von Zabbix nach NetBox: Host-Makro `{$NETBOX_URL}` mit dem Objekt-Link, genutzt von einem globalen URL-Skript im Host-Kontextmenü (Probleme, Dashboards, Karten). Hosts, die nicht aus NetBox stammen, suchen über ein globales Ersatz-Makro in NetBox nach dem Hostnamen. Neue Einstellung *NetBox-URL*; die Einstellungsseite zeigt die einmalige Einrichtung in Zabbix.
+
+### Geändert
+- Nach dem Update erscheinen bereits synchronisierte Hosts einmal als *Änderungen ausstehend* (Tag und Link fehlen). Der nächste Sync bzw. Tageslauf ergänzt sie; das Datum ist der Tag dieses Syncs.
+
 ## [0.1.1] – 2026-11-30
 ### Sicherheit
 - Eigene Hostgruppen und Templates an einem Gerät bzw. einer VM erfordern jetzt das Recht, Monitoring-Profile zu ändern. Vorher konnte jeder, der ein Objekt bearbeiten durfte, dessen Host in beliebige Zabbix-Hostgruppen legen oder beliebige Templates verknüpfen und damit Zabbix-Rechte und das, was auf dem Host läuft, ändern. Die Einstellungsseite eines Objekts beachtet außerdem Einschränkungen (Constraints) der Rechte auf die Zabbix-Host-Zeile.

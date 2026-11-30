@@ -26,7 +26,7 @@ from virtualization.models import VirtualMachine
 
 from .client import ZabbixClient, ZabbixError
 from .custom_fields import CF_HOSTID
-from .models import MACRO_RE, MonitoringProfile, SNMPProfile, ZabbixHost
+from .models import MACRO_RE, MonitoringProfile, SNMPProfile, ZabbixHost, ZabbixSettings
 
 TYPE_CODES = {'agent': '1', 'snmp': '2', 'ipmi': '3', 'jmx': '4'}
 CODE_TYPES = {v: k for k, v in TYPE_CODES.items()}
@@ -38,6 +38,8 @@ SEVERITIES = {0: gettext_lazy('Not classified'), 1: gettext_lazy('Information'),
 CATALOG_KEY = 'netbox_zabbix:catalog'
 AVAILABILITY_KEY = 'netbox_zabbix:availability'
 TARGETS = (('device', Device), ('virtual_machine', VirtualMachine))
+TAG = 'netbox'  # value: date NetBox took the host over
+MACRO = '{$NETBOX_URL}'  # link to the NetBox object, used by a global URL script in Zabbix
 
 
 def error_text(exc):
@@ -71,7 +73,8 @@ def scrub(host):
 def host_get(client, **params):
     return [scrub(h) for h in client.call('host.get', {
         'output': HOST_OUTPUT, 'selectInterfaces': INTERFACE_OUTPUT, 'selectHostGroups': ['groupid'],
-        'selectParentTemplates': ['templateid'], **params}) or []]
+        'selectParentTemplates': ['templateid'], 'selectTags': ['tag', 'value'],
+        'selectMacros': ['hostmacroid', 'macro', 'value'], **params}) or []]
 
 
 def valid_ip(value):
@@ -217,11 +220,25 @@ def ids(values):
     return sorted({str(v) for v in values or []}, key=lambda v: (len(v), v))
 
 
+def today():
+    return timezone.localdate().isoformat()
+
+
+def object_link(obj):
+    """Value of the host macro {$NETBOX_URL}. The Zabbix script appends {HOST.HOST}: harmless here, and with the
+    global fallback macro (<netbox>/search/?q=) it searches foreign hosts by name."""
+    base = ZabbixSettings.load().netbox_url
+    return f"{base.rstrip('/')}{obj.get_absolute_url()}?zabbix=" if base else None
+
+
 def desired(link, candidates=None):
     obj = link.target
     cfg = effective(link, candidates)
     spec = {'name': obj.name, 'status': '0' if obj.status == 'active' else '1',
             'groups': ids(cfg['groupids']), 'templates': ids(cfg['templateids'])}
+    url = object_link(obj)
+    if url:
+        spec['link'] = url
     if cfg['proxyid']:
         spec['proxyid'] = str(cfg['proxyid'])
     kind = cfg['interface_type']
@@ -249,6 +266,10 @@ def current(data, type_code=None):
             'templates': ids(t['templateid'] for t in data.get('parentTemplates') or [])}
     if str(data.get('monitored_by')) == '1':
         spec['proxyid'] = str(data.get('proxyid'))
+    spec['tag'] = next((t.get('value') for t in data.get('tags') or [] if t.get('tag') == TAG), None)
+    macro = next((m for m in data.get('macros') or [] if m.get('macro') == MACRO), None)
+    if macro:
+        spec['link'], spec['macroid'] = macro.get('value'), macro.get('hostmacroid')
     iface = main_interface(data, type_code)
     if iface:
         spec['interface'] = {'type': str(iface['type']), 'ip': iface.get('ip', ''), 'port': str(iface.get('port', '')),
@@ -281,6 +302,10 @@ def diff(want, have, cat):
             out.append(f"{label} − {names(removed, mapping)}")
     if 'proxyid' in want and want['proxyid'] != have.get('proxyid'):
         out.append(_('Proxy: %(name)s') % {'name': cat.get('proxies', {}).get(want['proxyid'], want['proxyid'])})
+    if have.get('tag') is None:
+        out.append(_('Set tag %(tag)s: %(date)s') % {'tag': TAG, 'date': today()})
+    if 'link' in want and want['link'] != have.get('link'):
+        out.append(_('Set NetBox link'))
     if 'interface' in want:
         wi, hi = want['interface'], have.get('interface')
         kind = CODE_TYPES[wi['type']].upper()
@@ -449,6 +474,9 @@ def create(client, want):
         params.update(monitored_by=1, proxyid=want['proxyid'])
     if 'interface' in want:
         params['interfaces'] = [interface_params(want['interface'])]
+    params['tags'] = [{'tag': TAG, 'value': today()}]
+    if 'link' in want:
+        params['macros'] = [{'macro': MACRO, 'value': want['link']}]
     return client.call('host.create', params)['hostids'][0]
 
 
@@ -467,8 +495,16 @@ def update(client, link, want):
         params['templates'] = [{'templateid': t} for t in want['templates']]
     if 'proxyid' in want and want['proxyid'] != have.get('proxyid'):
         params.update(monitored_by=1, proxyid=want['proxyid'])
+    if have.get('tag') is None:  # 'tags' replaces the whole list: keep the host's other tags
+        params['tags'] = [{'tag': t['tag'], 'value': t.get('value', '')} for t in link.data.get('tags') or []] \
+            + [{'tag': TAG, 'value': today()}]
     if params:
         client.call('host.update', {'hostid': link.hostid, **params})
+    if 'link' in want and want['link'] != have.get('link'):  # single macro: host.update 'macros' replaces all
+        if have.get('macroid'):
+            client.call('usermacro.update', {'hostmacroid': have['macroid'], 'value': want['link']})
+        else:
+            client.call('usermacro.create', {'hostid': link.hostid, 'macro': MACRO, 'value': want['link']})
     if 'interface' in want:
         iface = main_interface(link.data, want['interface']['type'])
         if iface is None:  # main interface of this type missing: add it, existing interfaces stay

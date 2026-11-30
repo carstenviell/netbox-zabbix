@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: netbox-zabbix\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 20:34+0000\n"
+"POT-Creation-Date: 2026-11-30 20:58+0000\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -120,6 +120,9 @@ msgstr "Zabbix-Agent (nur aktive Checks)"
 msgid "Only https:// URLs are allowed."
 msgstr "Nur https://-URLs sind erlaubt."
 
+msgid "Enter the base URL of NetBox, e.g. https://netbox.example.local"
+msgstr "Bitte die Basis-URL von NetBox angeben, z. B. https://netbox.example.local"
+
 #, python-format
 msgid "The variable name must start with %(p)s (A-Z, 0-9, _)."
 msgstr "Der Variablenname muss mit %(p)s beginnen (A-Z, 0-9, _)."
@@ -153,6 +156,14 @@ msgstr "Pfad zum CA-Bundle"
 
 msgid "timeout (s)"
 msgstr "Timeout (s)"
+
+msgid "NetBox URL"
+msgstr "NetBox-URL"
+
+msgid ""
+"Base URL of this NetBox for the link in Zabbix, e.g. https://"
+"netbox.example.local. Empty: no link is set."
+msgstr "Basis-URL dieser NetBox für den Link in Zabbix, z. B. https://netbox.example.local. Leer: Es wird kein Link gesetzt."
 
 msgid "last sync"
 msgstr "letzter Abgleich"
@@ -392,6 +403,13 @@ msgid "Proxy: %(name)s"
 msgstr "Proxy: %(name)s"
 
 #, python-format
+msgid "Set tag %(tag)s: %(date)s"
+msgstr "Tag %(tag)s: %(date)s setzen"
+
+msgid "Set NetBox link"
+msgstr "NetBox-Link setzen"
+
+#, python-format
 msgid "Add %(type)s interface %(ip)s:%(port)s"
 msgstr "%(type)s-Interface %(ip)s:%(port)s hinzufügen"
 
@@ -574,6 +592,46 @@ msgstr ""
 msgid "Test connection"
 msgstr "Verbindung testen"
 
+msgid "Link in the Zabbix context menu (set up once in Zabbix)"
+msgstr "Link im Zabbix-Kontextmenü (einmalig in Zabbix einrichten)"
+
+msgid ""
+"Every host synced by NetBox gets the tag netbox (date of takeover) and the "
+"host macro {$NETBOX_URL} with the link to its NetBox object. To show the "
+"link in the host menu (e.g. in the dashboard under current problems), a "
+"Zabbix Super admin creates once:"
+msgstr "Jeder von NetBox synchronisierte Host erhält das Tag netbox (Datum der Übernahme) und das Host-Makro {$NETBOX_URL} mit dem Link zu seinem NetBox-Objekt. Damit der Link im Host-Menü erscheint (z. B. im Dashboard unter „Current problems“), legt ein Zabbix-Super-admin einmalig an:"
+
+msgid "Alerts → Scripts → Create script:"
+msgstr "Alerts → Scripts → Create script:"
+
+msgid "Scope"
+msgstr "Bereich"
+
+msgid "Manual host action"
+msgstr "Manuelle Host-Aktion"
+
+msgid "Type"
+msgstr "Typ"
+
+msgid "Open in new window"
+msgstr "In neuem Fenster öffnen"
+
+msgid ""
+"Administration → Macros → global macro (link for hosts that do not come from "
+"NetBox: search by host name):"
+msgstr "Administration → Macros → globales Makro (Link für Hosts, die nicht aus NetBox stammen: Suche nach Hostname):"
+
+msgid "Macro"
+msgstr "Makro"
+
+msgid "Value"
+msgstr "Wert"
+
+msgid ""
+"Set the NetBox URL above first, otherwise no link is written to the hosts."
+msgstr "Zuerst oben die NetBox-URL setzen, sonst wird kein Link an die Hosts geschrieben."
+
 msgid "Last daily sync"
 msgstr "Letzter Tageslauf"
 
@@ -588,9 +646,6 @@ msgstr "Wartung"
 
 msgid "In maintenance"
 msgstr "In Wartung"
-
-msgid "Type"
-msgstr "Typ"
 
 msgid "Address"
 msgstr "Adresse"

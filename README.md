@@ -43,6 +43,8 @@ What is written to Zabbix:
 - Host groups and templates. Removed templates are *unlinked*, not cleared, so collected data stays.
 - The main interface of the connection type (primary IP, port, SNMP details), changed in place.
 - The proxy, if the profile sets one.
+- The tag `netbox` with the date NetBox took the host over (set once, never changed). Other tags of the host stay.
+- The host macro `{$NETBOX_URL}` with the link to the NetBox object (if a NetBox URL is set). Other host macros stay.
 
 The technical host name is only set when the host is created, because active agents depend on it.
 
@@ -57,21 +59,21 @@ The technical host name is only set when the host is created, because active age
 ## Installation
 
 The plugin is not published on PyPI. Install it from the GitHub release archive. This works without `git`,
-also in the netbox-docker image. Replace `v0.1.1` with the [release](https://github.com/carstenviell/netbox-zabbix/releases) you want.
+also in the netbox-docker image. Replace `v0.2.0` with the [release](https://github.com/carstenviell/netbox-zabbix/releases) you want.
 
 **NetBox installed from source (systemd):**
 
 ```bash
-sudo /opt/netbox/venv/bin/pip install https://github.com/carstenviell/netbox-zabbix/archive/refs/tags/v0.1.1.tar.gz
+sudo /opt/netbox/venv/bin/pip install https://github.com/carstenviell/netbox-zabbix/archive/refs/tags/v0.2.0.tar.gz
 
 # keep the plugin when NetBox is upgraded (upgrade.sh reinstalls local_requirements.txt)
-echo "https://github.com/carstenviell/netbox-zabbix/archive/refs/tags/v0.1.1.tar.gz" | sudo tee -a /opt/netbox/local_requirements.txt
+echo "https://github.com/carstenviell/netbox-zabbix/archive/refs/tags/v0.2.0.tar.gz" | sudo tee -a /opt/netbox/local_requirements.txt
 ```
 
 **netbox-docker:** add to `plugin_requirements.txt`
 
 ```text
-https://github.com/carstenviell/netbox-zabbix/archive/refs/tags/v0.1.1.tar.gz
+https://github.com/carstenviell/netbox-zabbix/archive/refs/tags/v0.2.0.tar.gz
 ```
 
 and to `Dockerfile-Plugins` (build `netbox`, `netbox-worker` and `netbox-housekeeping` from it via `docker-compose.override.yml`):
@@ -129,6 +131,20 @@ PLUGINS_CONFIG = {
     },
 }
 ```
+
+### Link in Zabbix
+
+Every synced host gets the host macro `{$NETBOX_URL}`. To open the NetBox object from the host menu in Zabbix
+(problems, dashboard widgets such as *Current problems*, maps), set the *NetBox URL* in the plugin settings and
+create once in Zabbix (as Super admin; the plugin token needs no extra permission):
+
+1. *Alerts → Scripts → Create script*: name `NetBox`, scope *Manual host action*, type *URL*,
+   URL `{$NETBOX_URL}{HOST.HOST}`, *Open in new window*.
+2. *Administration → Macros*: global macro `{$NETBOX_URL}` = `https://<your-netbox>/search/?q=`.
+
+NetBox hosts override the global macro with the direct link (the appended host name is an ignored query
+parameter). For all other hosts the menu entry searches NetBox by host name. The settings page shows the
+exact values.
 
 ## Usage
 

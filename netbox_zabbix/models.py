@@ -31,6 +31,16 @@ def https_only(value):
         raise ValidationError(_('Only https:// URLs are allowed.'))
 
 
+def link_base(value):
+    """Base URL of this NetBox for links from Zabbix (no secrets go there, http is allowed for labs)."""
+    if not value:
+        return
+    parts = urlsplit(value)
+    if parts.scheme.lower() not in ('http', 'https') or not parts.hostname or parts.query or parts.fragment \
+            or ' ' in value:
+        raise ValidationError(_('Enter the base URL of NetBox, e.g. https://netbox.example.local'))
+
+
 def env_name(value):
     """Only ZABBIX_* variables: otherwise the token field could point to any process secret
     (SECRET_KEY, DB password) and send it to the configured server."""
@@ -55,6 +65,9 @@ class ZabbixSettings(NetBoxModel):
     verify_tls = models.BooleanField(verbose_name=_('verify TLS'), default=True)
     ca_bundle = models.CharField(verbose_name=_('CA bundle path'), max_length=300, blank=True)
     timeout = models.PositiveIntegerField(verbose_name=_('timeout (s)'), default=30)
+    netbox_url = models.CharField(verbose_name=_('NetBox URL'), max_length=200, blank=True, validators=[link_base],
+                                  help_text=_('Base URL of this NetBox for the link in Zabbix, e.g. '
+                                              'https://netbox.example.local. Empty: no link is set.'))
     last_sync = models.DateTimeField(verbose_name=_('last sync'), null=True, blank=True, editable=False)
 
     class Meta:
@@ -70,6 +83,11 @@ class ZabbixSettings(NetBoxModel):
     @classmethod
     def load(cls):
         return cls.objects.get_or_create(pk=1)[0]
+
+    @property
+    def search_url(self):
+        """Value of the global fallback macro {$NETBOX_URL} in Zabbix."""
+        return f"{self.netbox_url.rstrip('/')}/search/?q=" if self.netbox_url else ''
 
 
 class SNMPProfile(NetBoxModel):
