@@ -416,6 +416,86 @@ class ViewTests(Base):
         self.assertEqual(self.client.get(reverse('plugins:netbox_zabbix:settings')).status_code, 403)
 
 
+class SecurityTests(Base):
+    """Regression tests for SECURITY-ANALYSE-2026-11-30."""
+    def setUp(self):
+        super().setUp()
+        self.zabbix = FakeClient()
+        self.fetch(self.zabbix)
+        self.user = User.objects.create_user('operator')
+        grant(self.user, Device, ['view', 'change'])
+        grant(self.user, ZabbixHost, ['view', 'change'])
+        self.client.force_login(self.user)
+
+    def test_medium01_group_override_needs_profile_permission(self):
+        url = reverse('plugins:netbox_zabbix:host_config', args=['device', self.dev.pk])
+        self.client.post(url, {'groupids': ['5'], 'templateids': ['10002'], 'interface_type': 'snmp',
+                               'snmp_profile': self.snmp.pk})
+        row = self.row(self.dev)
+        self.assertEqual((row.groupids, row.templateids, row.interface_type), (None, None, 'snmp'))
+        grant(self.user, MonitoringProfile, ['change'])
+        self.client.post(url, {'groupids': ['5'], 'interface_type': 'snmp', 'snmp_profile': self.snmp.pk})
+        self.assertEqual(self.row(self.dev).groupids, ['5'])
+
+    def test_medium01_row_constraints_apply_to_config(self):
+        other = User.objects.create_user('constrained')
+        grant(other, Device, ['view', 'change'])
+        grant(other, ZabbixHost, ['view', 'change'], constraints={'name': 'nothing-matches'})
+        self.client.force_login(other)
+        url = reverse('plugins:netbox_zabbix:host_config', args=['device', self.dev.pk])
+        self.assertEqual(self.client.get(url).status_code, 403)
+
+    def test_low05_config_change_is_journaled(self):
+        from extras.models import JournalEntry
+        self.client.post(reverse('plugins:netbox_zabbix:host_config', args=['device', self.dev.pk]),
+                         {'interface_type': 'agent_active'})
+        entry = JournalEntry.objects.get(assigned_object_id=self.dev.pk)
+        self.assertEqual(entry.created_by, self.user)
+        self.assertIn('agent_active', entry.comments)
+
+    def test_medium02_assigned_and_deleted_object_does_not_disable_host(self):
+        self.zabbix.hosts['77'] = zhost('77', 'zabbix-server', '10.5.5.5')
+        self.fetch(self.zabbix)
+        assign(ZabbixHost.objects.get(hostid='77'), self.dev)
+        self.dev.delete()
+        self.fetch(self.zabbix)
+        with changelog_context(None):
+            self.assertEqual(disable_orphaned(self.zabbix, LOG), 0)
+        self.assertEqual(self.zabbix.hosts['77']['status'], '0')
+
+    def test_low01_low02_tab_uses_link_and_checks_permission(self):
+        cache.delete_many([f'netbox_zabbix:status:{h}' for h in ('500', '501')])
+        with changelog_context(None):
+            apply([self.row(self.dev), self.row(self.sw)], self.zabbix, LOG)
+        sw_hostid = self.row(self.sw).hostid
+        self.dev.refresh_from_db()
+        self.dev.custom_field_data[CF_HOSTID] = int(sw_hostid)  # as possible via REST API
+        self.dev.save()
+        with mock.patch('netbox_zabbix.sync.ZabbixClient.from_settings', return_value=self.zabbix):
+            self.assertEqual(self.client.get(reverse('dcim:device_zabbix', args=[self.dev.pk])).status_code, 200)
+        self.assertIsNotNone(cache.get(f'netbox_zabbix:status:{self.row(self.dev).hostid}'))
+        self.assertIsNone(cache.get(f'netbox_zabbix:status:{sw_hostid}'))
+        viewer = User.objects.create_user('viewer')
+        grant(viewer, Device, ['view'])
+        self.client.force_login(viewer)
+        self.assertEqual(self.client.get(reverse('dcim:device_zabbix', args=[self.dev.pk])).status_code, 403)
+
+    def test_low03_plaintext_snmp_secrets_are_not_stored(self):
+        self.zabbix.hosts['80'] = zhost('80', 'old-switch', '10.6.6.6', itype='2', port='161',
+                                        details={'version': '2', 'community': 'public'})
+        self.zabbix.hosts['81'] = zhost('81', 'v3-switch', '10.6.6.7', itype='2', port='161', details={
+            'version': '3', 'authpassphrase': 'secret1', 'privpassphrase': '{$PRIV}'})
+        self.fetch(self.zabbix)
+        self.assertEqual(ZabbixHost.objects.get(hostid='80').data['interfaces'][0]['details']['community'], '***')
+        details = ZabbixHost.objects.get(hostid='81').data['interfaces'][0]['details']
+        self.assertEqual((details['authpassphrase'], details['privpassphrase']), ('***', '{$PRIV}'))
+
+    def test_low04_macro_interface_address_does_not_break_fetch(self):
+        self.zabbix.hosts['90'] = zhost('90', 'macro-host', '{$HOST_IP}')
+        self.fetch(self.zabbix)
+        self.assertEqual(ZabbixHost.objects.get(hostid='90').state, 'orphan')
+
+
 class TranslationTests(TestCase):
     def test_compiled_catalog_is_current(self):
         """django.mo is shipped (target systems usually lack gettext) - it must contain every translated msgid."""

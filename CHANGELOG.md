@@ -6,6 +6,18 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.1.1] – 2026-11-30
+### Security
+- Own host groups and templates on a device/VM now require the permission to change monitoring profiles. Before, anyone who could edit an object could put its host into any Zabbix host group or link any template, i.e. change Zabbix permissions and what runs on the host. The settings page of an object also respects object permission constraints on the Zabbix host row.
+- Assigning a Zabbix host no longer marks it as managed by NetBox. Before, a user could assign any Zabbix host (e.g. the Zabbix server itself) to an own object, delete the object, and the daily run disabled the host without any permission check in between. Hosts are now only disabled when NetBox synced them before.
+- The *Zabbix* tab checks `view_zabbixhost` itself and takes the host from the plugin's link, not from the custom field `zabbix_hostid`. Before, users without plugin permission could open it by URL, and anyone who could set the custom field via REST API could show the live data of any Zabbix host.
+- SNMP communities and passphrases that Zabbix returns in clear text (hosts not managed by NetBox) are masked before they are stored in NetBox. Only macros are kept.
+- Changes of an object's Zabbix settings and assignments are recorded as journal entries.
+
+### Fixed
+- A Zabbix host with a macro as interface address (e.g. `{$HOST_IP}`) aborted the whole fetch.
+- The redirect after an assignment URL-encodes the host ID.
+
 ## [0.1.0] – 2026-11-30
 ### Added
 - First release: NetBox devices and VMs are provisioned as Zabbix 7 hosts (NetBox leads).

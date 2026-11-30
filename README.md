@@ -50,26 +50,28 @@ The technical host name is only set when the host is created, because active age
 
 - NetBox ≥ 4.7
 - Zabbix 7.0 or newer (JSON-RPC API with API token)
-- A Zabbix API token of a user with write permission on the host groups you use
+- A Zabbix API token of a user with write permission on the host groups you use. Give this user **only** the host
+  groups NetBox manages (Zabbix user role and user group permissions), not *Super admin*: the plugin can only
+  change what the token may change, and hosts outside these groups do not even appear on the orphans page.
 
 ## Installation
 
 The plugin is not published on PyPI. Install it from the GitHub release archive. This works without `git`,
-also in the netbox-docker image. Replace `v0.1.0` with the [release](https://github.com/carstenviell/netbox-zabbix/releases) you want.
+also in the netbox-docker image. Replace `v0.1.1` with the [release](https://github.com/carstenviell/netbox-zabbix/releases) you want.
 
 **NetBox installed from source (systemd):**
 
 ```bash
-sudo /opt/netbox/venv/bin/pip install https://github.com/carstenviell/netbox-zabbix/archive/refs/tags/v0.1.0.tar.gz
+sudo /opt/netbox/venv/bin/pip install https://github.com/carstenviell/netbox-zabbix/archive/refs/tags/v0.1.1.tar.gz
 
 # keep the plugin when NetBox is upgraded (upgrade.sh reinstalls local_requirements.txt)
-echo "https://github.com/carstenviell/netbox-zabbix/archive/refs/tags/v0.1.0.tar.gz" | sudo tee -a /opt/netbox/local_requirements.txt
+echo "https://github.com/carstenviell/netbox-zabbix/archive/refs/tags/v0.1.1.tar.gz" | sudo tee -a /opt/netbox/local_requirements.txt
 ```
 
 **netbox-docker:** add to `plugin_requirements.txt`
 
 ```text
-https://github.com/carstenviell/netbox-zabbix/archive/refs/tags/v0.1.0.tar.gz
+https://github.com/carstenviell/netbox-zabbix/archive/refs/tags/v0.1.1.tar.gz
 ```
 
 and to `Dockerfile-Plugins` (build `netbox`, `netbox-worker` and `netbox-housekeeping` from it via `docker-compose.override.yml`):
@@ -147,11 +149,16 @@ or VM list via *Configure Table*.
 |---|---|
 | View sync overview, orphans, panel, tab | `netbox_zabbix.view_zabbixhost` |
 | Fetch, sync, assign, ignore, configure an object | `netbox_zabbix.change_zabbixhost` **and** `change` on the device/VM |
+| Own host groups/templates on an object | additionally `netbox_zabbix.change_monitoringprofile` |
 | Manage profiles | `view/add/change/delete` on `monitoringprofile` / `snmpprofile` |
 | Zabbix settings | superuser |
 
 Manual syncs check the user's permission on every touched object. The daily run only updates hosts that were
-synced manually before.
+synced manually before, and only disables hosts of deleted objects that NetBox synced before.
+
+Host groups and templates decide Zabbix permissions and what runs on a host. Treat the permission to change
+monitoring profiles like Zabbix administration. Changes to an object's Zabbix settings and assignments are
+recorded as journal entries on the object.
 
 ## Language
 

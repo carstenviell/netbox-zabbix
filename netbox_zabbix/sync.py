@@ -7,6 +7,7 @@ apply():   create/update the Zabbix hosts of the given rows.
 assign():  link an existing Zabbix host to a NetBox object, adopting its current configuration as overrides.
 disable_orphaned(): hosts whose NetBox object was deleted are disabled in Zabbix, never deleted.
 """
+import ipaddress
 import re
 from collections import Counter
 from datetime import datetime, timezone as dt_timezone
@@ -25,7 +26,7 @@ from virtualization.models import VirtualMachine
 
 from .client import ZabbixClient, ZabbixError
 from .custom_fields import CF_HOSTID
-from .models import MonitoringProfile, SNMPProfile, ZabbixHost
+from .models import MACRO_RE, MonitoringProfile, SNMPProfile, ZabbixHost
 
 TYPE_CODES = {'agent': '1', 'snmp': '2', 'ipmi': '3', 'jmx': '4'}
 CODE_TYPES = {v: k for k, v in TYPE_CODES.items()}
@@ -51,10 +52,35 @@ def ref(obj):
     return f'{field_of(obj)}:{obj.pk}'
 
 
+SECRET_DETAILS = ('community', 'authpassphrase', 'privpassphrase')
+MASK = '***'
+
+
+def scrub(host):
+    """Zabbix returns SNMP communities/passphrases in clear text. Only macros are kept (NetBox only ever sets
+    macros); anything else is masked before it is stored in NetBox (SEC LOW-03)."""
+    for iface in host.get('interfaces') or []:
+        details = iface.get('details')
+        if isinstance(details, dict):
+            for key in SECRET_DETAILS:
+                if details.get(key) and not re.fullmatch(MACRO_RE, details[key]):
+                    details[key] = MASK
+    return host
+
+
 def host_get(client, **params):
-    return client.call('host.get', {'output': HOST_OUTPUT, 'selectInterfaces': INTERFACE_OUTPUT,
-                                    'selectHostGroups': ['groupid'], 'selectParentTemplates': ['templateid'],
-                                    **params}) or []
+    return [scrub(h) for h in client.call('host.get', {
+        'output': HOST_OUTPUT, 'selectInterfaces': INTERFACE_OUTPUT, 'selectHostGroups': ['groupid'],
+        'selectParentTemplates': ['templateid'], **params}) or []]
+
+
+def valid_ip(value):
+    """Zabbix also accepts macros like {$HOST_IP} as interface address (SEC LOW-04)."""
+    try:
+        ipaddress.ip_address(value)
+    except ValueError:
+        return False
+    return True
 
 
 # -- catalog and live status (cached) --------------------------------------------------------------
@@ -382,7 +408,7 @@ def suggest():
 
 def _match(row, linked):
     host_names = {row.data.get('host', '').lower(), row.data.get('name', '').lower()} - {''}
-    ips = {i.get('ip') for i in row.data.get('interfaces') or [] if i.get('ip')}
+    ips = {i.get('ip') for i in row.data.get('interfaces') or [] if valid_ip(i.get('ip') or '')}
     for by_name in (True, False):
         found = []
         for field, model in TARGETS:
@@ -557,7 +583,9 @@ def assign(link, target):
     link.snmp_profile = matching_snmp_profile(iface.get('details') or {}) if iface and str(iface['type']) == '2' \
         else None
     link.suggested_device = link.suggested_vm = None
-    link.managed, link.synced, link.ignored = True, False, False
+    # managed only after the first manual sync (with permission checks): otherwise assigning any Zabbix host and
+    # deleting the NetBox object would let the daily run disable it (SEC MEDIUM-02)
+    link.managed, link.synced, link.ignored = False, False, False
     link.save()
     set_cf(target, int(link.hostid))
     return evaluate(link, safe_catalog())

@@ -6,6 +6,18 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Ve
 
 ## [Unveröffentlicht]
 
+## [0.1.1] – 2026-11-30
+### Sicherheit
+- Eigene Hostgruppen und Templates an einem Gerät bzw. einer VM erfordern jetzt das Recht, Monitoring-Profile zu ändern. Vorher konnte jeder, der ein Objekt bearbeiten durfte, dessen Host in beliebige Zabbix-Hostgruppen legen oder beliebige Templates verknüpfen und damit Zabbix-Rechte und das, was auf dem Host läuft, ändern. Die Einstellungsseite eines Objekts beachtet außerdem Einschränkungen (Constraints) der Rechte auf die Zabbix-Host-Zeile.
+- Das Zuordnen eines Zabbix-Hosts markiert ihn nicht mehr als von NetBox verwaltet. Vorher konnte ein Benutzer einen beliebigen Zabbix-Host (z. B. den Zabbix-Server selbst) einem eigenen Objekt zuordnen und das Objekt löschen; der Tageslauf deaktivierte den Host dann ohne jede Rechteprüfung. Hosts werden jetzt nur deaktiviert, wenn NetBox sie vorher synchronisiert hat.
+- Der Reiter *Zabbix* prüft `view_zabbixhost` selbst und nimmt den Host aus der Verknüpfung des Plugins, nicht aus dem Custom Field `zabbix_hostid`. Vorher ließ er sich ohne Plugin-Recht per URL öffnen, und wer das Custom Field per REST-API setzen durfte, konnte die Live-Daten beliebiger Zabbix-Hosts anzeigen.
+- SNMP-Communities und -Passphrasen, die Zabbix im Klartext liefert (Hosts, die NetBox nicht verwaltet), werden vor dem Speichern in NetBox maskiert. Nur Makros bleiben erhalten.
+- Änderungen an den Zabbix-Einstellungen eines Objekts und Zuordnungen werden als Journal-Einträge festgehalten.
+
+### Behoben
+- Ein Zabbix-Host mit einem Makro als Interface-Adresse (z. B. `{$HOST_IP}`) brach den gesamten Abruf ab.
+- Die Weiterleitung nach dem Zuordnen kodiert die Host-ID in der URL.
+
 ## [0.1.0] – 2026-11-30
 ### Neu
 - Erstes Release: NetBox-Geräte und VMs werden als Zabbix-7-Hosts angelegt und gepflegt (NetBox ist führend).

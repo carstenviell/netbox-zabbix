@@ -102,9 +102,15 @@ class HostConfigForm(CatalogMixin, forms.ModelForm):
         model = ZabbixHost
         fields = ('profile', 'groupids', 'templateids', 'interface_type', 'port', 'snmp_profile')
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.init_catalog()
+        # own host groups/templates decide Zabbix permissions and what runs on the host: same power as editing a
+        # monitoring profile (SEC MEDIUM-01). Disabled fields keep their current value.
+        if user is None or not user.has_perm('netbox_zabbix.change_monitoringprofile'):
+            for field in ('groupids', 'templateids'):
+                self.fields[field].disabled = True
+                self.fields[field].help_text = _('Requires the permission to change monitoring profiles.')
 
     def clean_groupids(self):
         return self.cleaned_data['groupids'] or None

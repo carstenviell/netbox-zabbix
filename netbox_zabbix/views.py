@@ -7,11 +7,13 @@ from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.http import urlencode
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 from django.views import View
 
 from dcim.models import Device
+from extras.models import JournalEntry
 from extras.ui.panels import CustomFieldsPanel, TagsPanel
 from netbox.object_actions import AddObject, BulkDelete
 from netbox.ui import attrs, layout
@@ -23,12 +25,11 @@ from virtualization.models import VirtualMachine
 
 from . import filtersets, forms, tables
 from .client import ZabbixClient, ZabbixError
-from .custom_fields import hostid_of
 from .jobs import ZabbixSyncJob
 from .models import MonitoringProfile, SNMPProfile, ZabbixHost, ZabbixSettings
 from .object_actions import BulkIgnoreSelected, BulkSyncSelected, BulkUnignoreSelected
-from .sync import (assign, catalog, config_row, effective, evaluate, live_status, names, reject_suggestion,
-                   safe_catalog)
+from .sync import (assign, catalog, config_row, effective, evaluate, field_of, live_status, names,
+                   reject_suggestion, safe_catalog)
 
 CHANGE = 'netbox_zabbix.change_zabbixhost'
 LOG = logging.getLogger('netbox_zabbix')
@@ -46,6 +47,11 @@ class SuperuserMixin:
 def _return_url(request, default):
     url = request.POST.get('return_url') or request.GET.get('return_url')
     return url if url and safe_for_redirect(url) else reverse(default)
+
+
+def journal(target, user, text):
+    """Overrides and assignments live in ZabbixHost (no changelog): leave a trace on the object (SEC LOW-05)."""
+    JournalEntry.objects.create(assigned_object=target, created_by=user, kind='info', comments=text)
 
 
 def _selected(request, queryset, filterset):
@@ -357,9 +363,11 @@ class AssignView(OrphanRowMixin, View):
             except ValidationError as exc:
                 form.add_error(None, exc)
             else:
+                journal(target, request.user, _('Linked to Zabbix host %(name)s (ID %(id)s).') % {
+                    'name': row.name, 'id': row.hostid})
                 messages.success(request, _('%(name)s linked to %(obj)s. Review the pending changes and sync.') % {
                     'name': row.name, 'obj': target})
-                return redirect(reverse('plugins:netbox_zabbix:zabbixhost_list') + f'?q={row.hostid}')
+                return redirect(reverse('plugins:netbox_zabbix:zabbixhost_list') + '?' + urlencode({'q': row.hostid}))
         return render(request, self.template_name, {'row': row, 'form': form})
 
 
@@ -391,17 +399,26 @@ class HostConfigView(PermissionRequiredMixin, View):
             raise Http404
         return get_object_or_404(TARGET_MODELS[kind].objects.restrict(request.user, 'change'), pk=pk)
 
+    def row(self, request, target):
+        row = config_row(target)
+        # object permission constraints on the Zabbix host row apply too, not only the model permission
+        if row.pk and not ZabbixHost.objects.restrict(request.user, 'change').filter(pk=row.pk).exists():
+            raise PermissionDenied
+        return row
+
     def get(self, request, kind, pk):
         target = self.target(request, kind, pk)
-        row = config_row(target)
-        return render(request, self.template_name, {'object': target, 'form': forms.HostConfigForm(instance=row)})
+        form = forms.HostConfigForm(instance=self.row(request, target), user=request.user)
+        return render(request, self.template_name, {'object': target, 'form': form})
 
     def post(self, request, kind, pk):
         target = self.target(request, kind, pk)
-        row = config_row(target)
-        form = forms.HostConfigForm(request.POST, instance=row)
+        form = forms.HostConfigForm(request.POST, instance=self.row(request, target), user=request.user)
         if form.is_valid():
             row = form.save()
+            if form.changed_data:
+                journal(target, request.user, _('Zabbix settings changed: %(fields)s') % {'fields': ', '.join(
+                    f'{form.fields[f].label}: {form.cleaned_data[f] or "—"}' for f in form.changed_data)})
             if evaluate(row, safe_catalog()) is None:
                 messages.warning(request, _('%(obj)s is not monitored: it is not active or has no primary IP.') % {
                     'obj': target})
@@ -411,17 +428,27 @@ class HostConfigView(PermissionRequiredMixin, View):
         return render(request, self.template_name, {'object': target, 'form': form})
 
 
+def linked_hostid(obj):
+    """Host ID from the plugin's own link, not from the custom field: that one can be written via the REST API
+    and would show the live data of any Zabbix host (SEC LOW-01)."""
+    row = ZabbixHost.objects.filter(**{field_of(obj): obj}).only('hostid').first()
+    return row.hostid if row else None
+
+
 def _register_tab(model):
     """"Zabbix" tab on device/VM pages; Zabbix is only queried when the tab is opened."""
     @register_model_view(model, 'zabbix', path='zabbix')
     class ZabbixTabView(generic.ObjectView):
         queryset = model.objects.all()
         template_name = 'netbox_zabbix/status_tab.html'
-        tab = ViewTab(label='Zabbix', visible=lambda obj: bool(hostid_of(obj)), weight=2700,
+        tab = ViewTab(label='Zabbix', visible=lambda obj: bool(linked_hostid(obj)), weight=2700,
                       permission='netbox_zabbix.view_zabbixhost')
 
         def get_extra_context(self, request, instance):
-            hostid = hostid_of(instance)
+            # ViewTab.permission only hides the tab; the URL itself must be checked (SEC LOW-02)
+            if not ZabbixHost.objects.restrict(request.user, 'view').filter(**{field_of(instance): instance}).exists():
+                raise PermissionDenied
+            hostid = linked_hostid(instance)
             return {'hostid': hostid, **(live_status(hostid) if hostid else {})}
     ZabbixTabView.__name__ = ZabbixTabView.__qualname__ = f'{model.__name__}ZabbixView'
 

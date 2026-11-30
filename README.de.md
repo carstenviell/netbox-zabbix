@@ -52,26 +52,29 @@ Den technischen Hostnamen setzt das Plugin nur beim Anlegen, weil aktive Agenten
 
 - NetBox ≥ 4.7
 - Zabbix 7.0 oder neuer (JSON-RPC-API mit API-Token)
-- Ein Zabbix-API-Token eines Benutzers mit Schreibrecht auf die verwendeten Hostgruppen
+- Ein Zabbix-API-Token eines Benutzers mit Schreibrecht auf die verwendeten Hostgruppen. Diesem Benutzer **nur**
+  die Hostgruppen geben, die NetBox verwaltet (Zabbix-Benutzerrolle und Rechte der Benutzergruppe), nicht
+  *Super admin*: Das Plugin kann nur ändern, was das Token darf, und Hosts außerhalb dieser Gruppen erscheinen
+  gar nicht erst auf der Orphan-Seite.
 
 ## Installation
 
 Das Plugin liegt nicht auf PyPI. Die Installation erfolgt aus dem GitHub-Release-Archiv. Das funktioniert ohne
-`git`, auch im netbox-docker-Image. `v0.1.0` durch das gewünschte [Release](https://github.com/carstenviell/netbox-zabbix/releases) ersetzen.
+`git`, auch im netbox-docker-Image. `v0.1.1` durch das gewünschte [Release](https://github.com/carstenviell/netbox-zabbix/releases) ersetzen.
 
 **NetBox aus dem Quellcode (systemd):**
 
 ```bash
-sudo /opt/netbox/venv/bin/pip install https://github.com/carstenviell/netbox-zabbix/archive/refs/tags/v0.1.0.tar.gz
+sudo /opt/netbox/venv/bin/pip install https://github.com/carstenviell/netbox-zabbix/archive/refs/tags/v0.1.1.tar.gz
 
 # Plugin bei NetBox-Upgrades behalten (upgrade.sh installiert local_requirements.txt neu)
-echo "https://github.com/carstenviell/netbox-zabbix/archive/refs/tags/v0.1.0.tar.gz" | sudo tee -a /opt/netbox/local_requirements.txt
+echo "https://github.com/carstenviell/netbox-zabbix/archive/refs/tags/v0.1.1.tar.gz" | sudo tee -a /opt/netbox/local_requirements.txt
 ```
 
 **netbox-docker:** in `plugin_requirements.txt` eintragen
 
 ```text
-https://github.com/carstenviell/netbox-zabbix/archive/refs/tags/v0.1.0.tar.gz
+https://github.com/carstenviell/netbox-zabbix/archive/refs/tags/v0.1.1.tar.gz
 ```
 
 und in `Dockerfile-Plugins` (daraus `netbox`, `netbox-worker` und `netbox-housekeeping` per `docker-compose.override.yml` bauen):
@@ -151,11 +154,17 @@ Buttons *Konfigurieren* und *Jetzt synchronisieren*. Der Reiter *Zabbix* zeigt d
 |---|---|
 | Sync-Übersicht, Orphans, Panel, Reiter ansehen | `netbox_zabbix.view_zabbixhost` |
 | Abrufen, synchronisieren, zuordnen, ignorieren, Objekt konfigurieren | `netbox_zabbix.change_zabbixhost` **und** `change` am Gerät bzw. an der VM |
+| Eigene Hostgruppen/Templates an einem Objekt | zusätzlich `netbox_zabbix.change_monitoringprofile` |
 | Profile verwalten | `view/add/change/delete` auf `monitoringprofile` / `snmpprofile` |
 | Zabbix-Einstellungen | Superuser |
 
 Manuelle Abgleiche prüfen die Rechte des Benutzers an jedem berührten Objekt. Der Tageslauf aktualisiert nur
-Hosts, die vorher schon einmal manuell synchronisiert wurden.
+Hosts, die vorher schon einmal manuell synchronisiert wurden, und deaktiviert nur Hosts gelöschter Objekte,
+die NetBox vorher synchronisiert hat.
+
+Hostgruppen und Templates entscheiden über Zabbix-Rechte und darüber, was auf einem Host läuft. Das Recht,
+Monitoring-Profile zu ändern, ist daher wie Zabbix-Administration zu behandeln. Änderungen an den
+Zabbix-Einstellungen eines Objekts und Zuordnungen werden als Journal-Einträge am Objekt festgehalten.
 
 ## Sprache
 
