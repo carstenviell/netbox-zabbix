@@ -1,0 +1,1 @@
+{% load i18n %}{% if state == 'online' %}<span class="badge text-bg-success">{% trans "Online" %}</span>{% elif state == 'offline' %}<span class="badge text-bg-danger">{% trans "Offline" %}</span>{% elif state == 'disabled' %}<span class="badge text-bg-dark">{% trans "Disabled" %}</span>{% else %}<span class="badge text-bg-secondary">{% trans "Unknown" %}</span>{% endif %}

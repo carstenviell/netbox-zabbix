@@ -1,0 +1,18 @@
+{% extends 'generic/_base.html' %}
+{% load i18n form_helpers %}
+{% block title %}{% blocktrans with name=row.name %}Assign {{ name }}{% endblocktrans %}{% endblock %}
+{% block content %}
+  <div class="card">
+    <div class="card-body">
+      <p>{% blocktrans with name=row.name id=row.hostid %}Zabbix host {{ name }} (ID {{ id }}) will be linked to the selected device or virtual machine. Its current host groups, templates and connection type are taken over as the object's Zabbix settings. Nothing is written to Zabbix now: the pending changes are shown in the sync overview and written when you sync the object.{% endblocktrans %}</p>
+      <form method="post">
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+        {% render_field form.device %}
+        {% render_field form.virtual_machine %}
+        <a href="{% url 'plugins:netbox_zabbix:orphans' %}" class="btn btn-outline-secondary">{% trans "Cancel" %}</a>
+        <button type="submit" class="btn btn-primary">{% trans "Assign" %}</button>
+      </form>
+    </div>
+  </div>
+{% endblock %}

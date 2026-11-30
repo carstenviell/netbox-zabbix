@@ -1,0 +1,12 @@
+{% load i18n %}
+{% if perms.netbox_zabbix.change_zabbixhost %}
+  <div class="d-flex gap-1 justify-content-end">
+    {% if not record.ignored %}
+      <a href="{% url 'plugins:netbox_zabbix:assign' pk=record.pk %}" class="btn btn-sm {% if record.suggestion %}btn-success{% else %}btn-primary{% endif %}">{% if record.suggestion %}{% trans "Accept" %}{% else %}{% trans "Assign" %}{% endif %}</a>
+      {% if record.suggestion %}
+        <a href="{% url 'plugins:netbox_zabbix:reject_suggestion' pk=record.pk %}?return_url={{ request.get_full_path|urlencode }}" class="btn btn-sm btn-outline-danger">{% trans "Reject" %}</a>
+      {% endif %}
+    {% endif %}
+    <a href="{% url 'plugins:netbox_zabbix:toggle_ignore' pk=record.pk %}?return_url={{ request.get_full_path|urlencode }}" class="btn btn-sm btn-outline-secondary">{% if record.ignored %}{% trans "Unignore" %}{% else %}{% trans "Ignore" %}{% endif %}</a>
+  </div>
+{% endif %}

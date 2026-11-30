@@ -1,0 +1,1 @@
+{% load helpers %}{% for o in value.all %}{{ o|linkify }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="text-muted">—</span>{% endfor %}

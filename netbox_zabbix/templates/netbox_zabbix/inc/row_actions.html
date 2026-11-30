@@ -1,0 +1,9 @@
+{% load i18n helpers %}
+{% if perms.netbox_zabbix.change_zabbixhost %}
+  <div class="d-flex gap-1 justify-content-end">
+    {% with obj=record.target %}
+      <a href="{% url 'plugins:netbox_zabbix:host_config' kind=obj|meta:'model_name' pk=obj.pk %}" class="btn btn-sm btn-outline-primary">{% trans "Configure" %}</a>
+    {% endwith %}
+    <a href="{% url 'plugins:netbox_zabbix:toggle_ignore' pk=record.pk %}?return_url={{ request.get_full_path|urlencode }}" class="btn btn-sm btn-outline-secondary">{% if record.ignored %}{% trans "Unignore" %}{% else %}{% trans "Ignore" %}{% endif %}</a>
+  </div>
+{% endif %}

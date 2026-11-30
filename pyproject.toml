@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=61", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "netbox-zabbix"
+version = "0.1.0"
+description = "NetBox plugin provisioning devices and virtual machines as Zabbix 7 hosts (host groups, templates, agent/SNMP/IPMI/JMX interfaces) with sync overview, orphans and live Zabbix status."
+authors = [{ name = "Carsten Viell" }]
+license = { text = "Apache-2.0" }
+requires-python = ">=3.10"
+dependencies = ["requests>=2.32.4"]
+
+[project.urls]
+Homepage = "https://github.com/carstenviell/netbox-zabbix"
+Repository = "https://github.com/carstenviell/netbox-zabbix"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["netbox_zabbix*"]
+
+[tool.setuptools.package-data]
+"netbox_zabbix" = ["templates/**/*", "locale/**/*"]
+
+[tool.setuptools]
+include-package-data = true

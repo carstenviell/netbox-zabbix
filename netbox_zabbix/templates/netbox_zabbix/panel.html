@@ -1,0 +1,36 @@
+{% load i18n helpers %}
+<div class="card">
+  <h2 class="card-header">Zabbix
+    {% if perms.netbox_zabbix.change_zabbixhost %}
+      <div class="card-actions">
+        <a href="{% url 'plugins:netbox_zabbix:host_config' kind=kind pk=object.pk %}" class="btn btn-ghost-warning btn-sm"><i class="mdi mdi-pencil" aria-hidden="true"></i> {% trans "Configure" %}</a>
+      </div>
+    {% endif %}
+  </h2>
+  {% if row %}
+    <table class="table table-hover attr-table mb-0">
+      <tr><th scope="row">{% trans "Host ID" %}</th><td>{% if zabbix_url %}<a href="{{ zabbix_url }}" target="_blank" rel="noopener">{{ row.hostid }}</a>{% else %}{{ row.hostid|placeholder }}{% endif %}</td></tr>
+      <tr><th scope="row">{% trans "State" %}</th><td>{{ row.get_state_display }}{% if row.message %}<div class="small text-muted">{{ row.message }}</div>{% endif %}
+        {% for c in row.changes %}<div class="small">{{ c }}</div>{% endfor %}</td></tr>
+      {% if config_error %}
+        <tr><th scope="row">{% trans "Configuration" %}</th><td class="text-danger">{{ config_error }}</td></tr>
+      {% else %}
+        <tr><th scope="row">{% trans "Monitoring profile" %}</th><td>{{ cfg.profile|linkify|placeholder }}{% if not row.profile %} <span class="text-muted small">({% trans "automatic" %})</span>{% endif %}</td></tr>
+        <tr><th scope="row">{% trans "Host groups" %}</th><td>{{ group_names|placeholder }}{% if row.groupids %} <span class="badge text-bg-info">{% trans "own" %}</span>{% endif %}</td></tr>
+        <tr><th scope="row">{% trans "Templates" %}</th><td>{{ template_names|placeholder }}{% if row.templateids %} <span class="badge text-bg-info">{% trans "own" %}</span>{% endif %}</td></tr>
+        <tr><th scope="row">{% trans "Connection type" %}</th><td>{{ cfg.interface_type }}{% if cfg.port %} :{{ cfg.port }}{% endif %}{% if cfg.snmp_profile %} ({{ cfg.snmp_profile|linkify }}){% endif %}</td></tr>
+      {% endif %}
+    </table>
+    {% if perms.netbox_zabbix.change_zabbixhost and row.state != 'ok' and not row.ignored and not config_error %}
+      <div class="card-footer text-end">
+        <form method="post" action="{% url 'plugins:netbox_zabbix:bulk_sync' %}">
+          {% csrf_token %}
+          <input type="hidden" name="pk" value="{{ row.pk }}">
+          <button type="submit" class="btn btn-sm btn-primary"><i class="mdi mdi-sync" aria-hidden="true"></i> {% trans "Sync now" %}</button>
+        </form>
+      </div>
+    {% endif %}
+  {% else %}
+    <div class="card-body text-muted">{% trans "Not monitored. No monitoring profile matches yet, or the object was not fetched since." %}</div>
+  {% endif %}
+</div>

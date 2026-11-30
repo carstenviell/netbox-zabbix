@@ -1,0 +1,30 @@
+{% extends 'generic/_base.html' %}
+{% load i18n form_helpers %}
+
+{% block title %}{% trans "Zabbix settings" %}{% endblock %}
+
+{% block content %}
+  {% if settings.url and not settings.verify_tls and not settings.ca_bundle %}
+    <div class="alert alert-warning mt-3" role="alert">
+      <i class="mdi mdi-alert"></i>
+      {% trans "TLS certificate verification is off: anyone in the network path could intercept the API token. Set a CA bundle and enable verification." %}
+    </div>
+  {% endif %}
+  <form method="post" class="object-edit mt-3">
+    {% csrf_token %}
+    <div class="card mb-3">
+      <h2 class="card-header">{% trans "Zabbix API" %}</h2>
+      <div class="card-body">
+        {% for field in form %}{% render_field field %}{% endfor %}
+        <div class="form-text">{% trans "The API token is read from the named environment variable of the NetBox and worker containers; it is never stored in the database." %}</div>
+      </div>
+    </div>
+    <button type="submit" class="btn btn-primary">{% trans "Save" %}</button>
+  </form>
+  <div class="d-flex gap-2 mt-3">
+    <form method="post" action="{% url 'plugins:netbox_zabbix:test_connection' %}">{% csrf_token %}
+      <button type="submit" class="btn btn-outline-secondary"><i class="mdi mdi-lan-connect"></i> {% trans "Test connection" %}</button>
+    </form>
+  </div>
+  {% if settings.last_sync %}<p class="text-muted mt-3">{% trans "Last daily sync" %}: {{ settings.last_sync }}</p>{% endif %}
+{% endblock %}

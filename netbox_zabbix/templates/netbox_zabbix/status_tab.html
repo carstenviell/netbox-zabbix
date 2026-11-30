@@ -1,0 +1,49 @@
+{% extends 'generic/object.html' %}
+{% load i18n helpers %}
+{% block content %}
+  {% if error %}
+    <div class="alert alert-warning">{{ error }}</div>
+  {% else %}
+    <div class="row">
+      <div class="col-md-5">
+        <div class="card">
+          <h2 class="card-header">{% trans "Zabbix host" %}</h2>
+          <table class="table table-hover attr-table mb-0">
+            <tr><th scope="row">{% trans "Host" %}</th><td>{{ host.host }}</td></tr>
+            <tr><th scope="row">{% trans "Visible name" %}</th><td>{{ host.name }}</td></tr>
+            <tr><th scope="row">{% trans "Status" %}</th><td>{% include 'netbox_zabbix/inc/availability.html' with state=state %}</td></tr>
+            <tr><th scope="row">{% trans "Maintenance" %}</th><td>{% if host.maintenance_status == '1' %}<span class="badge text-bg-warning">{% trans "In maintenance" %}</span>{% else %}{% trans "No" %}{% endif %}</td></tr>
+          </table>
+        </div>
+        <div class="card">
+          <h2 class="card-header">{% trans "Interfaces" %}</h2>
+          <table class="table table-hover mb-0">
+            <tr><th>{% trans "Type" %}</th><th>{% trans "Address" %}</th><th>{% trans "Availability" %}</th></tr>
+            {% for i in host.interfaces %}
+              <tr><td>{{ i.type_label }}{% if i.main == '1' %} <span class="badge text-bg-secondary">{% trans "main" %}</span>{% endif %}</td>
+                <td><code>{{ i.ip|default:i.dns }}:{{ i.port }}</code></td>
+                <td>{% if i.available == '1' %}<span class="badge text-bg-success">{% trans "Available" %}</span>{% elif i.available == '2' %}<span class="badge text-bg-danger" title="{{ i.error }}">{% trans "Not available" %}</span>{% else %}<span class="badge text-bg-secondary">{% trans "Unknown" %}</span>{% endif %}
+                  {% if i.error %}<div class="small text-muted">{{ i.error }}</div>{% endif %}</td></tr>
+            {% empty %}
+              <tr><td colspan="3" class="text-muted">{% trans "No interfaces (active agent checks only)" %}</td></tr>
+            {% endfor %}
+          </table>
+        </div>
+      </div>
+      <div class="col-md-7">
+        <div class="card">
+          <h2 class="card-header">{% trans "Open problems" %} <span class="badge text-bg-secondary">{{ problems|length }}</span></h2>
+          <table class="table table-hover mb-0">
+            <tr><th>{% trans "Severity" %}</th><th>{% trans "Problem" %}</th><th>{% trans "Since" %}</th><th>{% trans "Ack" %}</th></tr>
+            {% for p in problems %}
+              <tr><td><span class="badge text-bg-{% if p.severity >= '4' %}danger{% elif p.severity >= '2' %}warning{% else %}info{% endif %}">{{ p.severity_label }}</span></td>
+                <td>{{ p.name }}</td><td>{{ p.since|isodatetime }}</td><td>{% if p.acknowledged == '1' %}✓{% else %}—{% endif %}</td></tr>
+            {% empty %}
+              <tr><td colspan="4" class="text-muted">{% trans "No open problems" %}</td></tr>
+            {% endfor %}
+          </table>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+{% endblock %}

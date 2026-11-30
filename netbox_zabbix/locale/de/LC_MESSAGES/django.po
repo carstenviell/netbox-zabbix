@@ -1,0 +1,698 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: netbox-zabbix\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-30 20:16+0000\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Zabbix is not configured."
+msgstr "Zabbix ist nicht konfiguriert."
+
+#, python-format
+msgid "Environment variable %(name)s is not set."
+msgstr "Umgebungsvariable %(name)s ist nicht gesetzt."
+
+#, python-format
+msgid "Redirect to %(location)s refused."
+msgstr "Weiterleitung nach %(location)s abgelehnt."
+
+#, python-format
+msgid "Response is not JSON (HTTP %(code)s)"
+msgstr "Antwort ist kein JSON (HTTP %(code)s)"
+
+msgid "Zabbix host ID"
+msgstr "Zabbix-Host-ID"
+
+msgid "Set by the Zabbix sync"
+msgstr "Wird vom Zabbix-Abgleich gesetzt"
+
+msgid "SNMP profile"
+msgstr "SNMP-Profil"
+
+msgid "Other"
+msgstr "Sonstiges"
+
+msgid "Roles"
+msgstr "Rollen"
+
+msgid "Platforms"
+msgstr "Plattformen"
+
+msgid "Host groups"
+msgstr "Hostgruppen"
+
+msgid "Templates"
+msgstr "Templates"
+
+msgid "Proxy"
+msgstr "Proxy"
+
+msgid "Empty: proxy setting in Zabbix is left unchanged"
+msgstr "Leer: Proxy-Einstellung in Zabbix bleibt unverändert"
+
+msgid "Profile"
+msgstr "Profil"
+
+msgid "Applies to (empty = all)"
+msgstr "Gilt für (leer = alle)"
+
+msgid "Monitoring profile"
+msgstr "Monitoring-Profil"
+
+msgid "Automatic (by role and platform)"
+msgstr "Automatisch (nach Rolle und Plattform)"
+
+msgid "Empty: host groups of the profile"
+msgstr "Leer: Hostgruppen des Profils"
+
+msgid "Empty: templates of the profile"
+msgstr "Leer: Templates des Profils"
+
+msgid "Connection type"
+msgstr "Verbindungsart"
+
+msgid "From profile"
+msgstr "Aus dem Profil"
+
+msgid "Port"
+msgstr "Port"
+
+msgid "Empty: port of the profile or default port"
+msgstr "Leer: Port des Profils bzw. Standard-Port"
+
+msgid "Search"
+msgstr "Suche"
+
+msgid "State"
+msgstr "Status"
+
+msgid "Ignored"
+msgstr "Ignoriert"
+
+msgid "Yes"
+msgstr "Ja"
+
+msgid "No"
+msgstr "Nein"
+
+msgid "Device"
+msgstr "Gerät"
+
+msgid "Virtual machine"
+msgstr "Virtuelle Maschine"
+
+msgid "Select either a device or a virtual machine."
+msgstr "Bitte entweder ein Gerät oder eine virtuelle Maschine wählen."
+
+msgid "Zabbix agent"
+msgstr "Zabbix-Agent"
+
+msgid "Zabbix agent (active checks only)"
+msgstr "Zabbix-Agent (nur aktive Checks)"
+
+msgid "Only https:// URLs are allowed."
+msgstr "Nur https://-URLs sind erlaubt."
+
+#, python-format
+msgid "The variable name must start with %(p)s (A-Z, 0-9, _)."
+msgstr "Der Variablenname muss mit %(p)s beginnen (A-Z, 0-9, _)."
+
+msgid ""
+"Only a Zabbix user macro like {$SNMP_COMMUNITY} is allowed, never the secret "
+"itself."
+msgstr "Nur ein Zabbix-Benutzermakro wie {$SNMP_COMMUNITY} ist erlaubt, niemals das Geheimnis selbst."
+
+msgid "Zabbix URL"
+msgstr "Zabbix-URL"
+
+msgid ""
+"Frontend URL, e.g. https://zabbix.example.local (without /api_jsonrpc.php)"
+msgstr "Frontend-URL, z. B. https://zabbix.example.local (ohne /api_jsonrpc.php)"
+
+msgid "API token environment variable"
+msgstr "Umgebungsvariable für das API-Token"
+
+msgid "Must start with ZABBIX_"
+msgstr "Muss mit ZABBIX_ beginnen"
+
+msgid "verify TLS"
+msgstr "TLS prüfen"
+
+msgid "CA bundle path"
+msgstr "Pfad zum CA-Bundle"
+
+msgid "timeout (s)"
+msgstr "Timeout (s)"
+
+msgid "last sync"
+msgstr "letzter Abgleich"
+
+msgid "Zabbix settings"
+msgstr "Zabbix-Einstellungen"
+
+msgid "name"
+msgstr "Name"
+
+msgid "SNMP version"
+msgstr "SNMP-Version"
+
+msgid "port"
+msgstr "Port"
+
+msgid "use bulk requests"
+msgstr "Bulk-Anfragen verwenden"
+
+msgid "community"
+msgstr "Community"
+
+msgid "SNMPv1/v2c: user macro, e.g. {$SNMP_COMMUNITY}"
+msgstr "SNMPv1/v2c: Benutzermakro, z. B. {$SNMP_COMMUNITY}"
+
+msgid "security name"
+msgstr "Security Name"
+
+msgid "security level"
+msgstr "Security Level"
+
+msgid "authentication protocol"
+msgstr "Authentifizierungsprotokoll"
+
+msgid "authentication passphrase"
+msgstr "Authentifizierungs-Passphrase"
+
+msgid "User macro, e.g. {$SNMPV3_AUTH}"
+msgstr "Benutzermakro, z. B. {$SNMPV3_AUTH}"
+
+msgid "privacy protocol"
+msgstr "Verschlüsselungsprotokoll"
+
+msgid "privacy passphrase"
+msgstr "Verschlüsselungs-Passphrase"
+
+msgid "User macro, e.g. {$SNMPV3_PRIV}"
+msgstr "Benutzermakro, z. B. {$SNMPV3_PRIV}"
+
+msgid "context name"
+msgstr "Context Name"
+
+msgid "description"
+msgstr "Beschreibung"
+
+msgid "comments"
+msgstr "Kommentare"
+
+msgid "SNMP profiles"
+msgstr "SNMP-Profile"
+
+msgid "SNMPv1/v2c needs a community macro."
+msgstr "SNMPv1/v2c braucht ein Community-Makro."
+
+msgid "SNMPv3 needs a security name."
+msgstr "SNMPv3 braucht einen Security Name."
+
+msgid "This security level needs an authentication passphrase."
+msgstr "Dieses Security Level braucht eine Authentifizierungs-Passphrase."
+
+msgid "authPriv needs a privacy passphrase."
+msgstr "authPriv braucht eine Verschlüsselungs-Passphrase."
+
+msgid "weight"
+msgstr "Gewichtung"
+
+msgid "Higher weight wins when several profiles match"
+msgstr "Höhere Gewichtung gewinnt, wenn mehrere Profile passen"
+
+msgid "roles"
+msgstr "Rollen"
+
+msgid "platforms"
+msgstr "Plattformen"
+
+msgid "host groups"
+msgstr "Hostgruppen"
+
+msgid "templates"
+msgstr "Templates"
+
+msgid "connection type"
+msgstr "Verbindungsart"
+
+msgid "Empty: default port of the connection type"
+msgstr "Leer: Standard-Port der Verbindungsart"
+
+msgid "proxy"
+msgstr "Proxy"
+
+msgid "monitoring profile"
+msgstr "Monitoring-Profil"
+
+msgid "monitoring profiles"
+msgstr "Monitoring-Profile"
+
+msgid "Zabbix needs at least one host group."
+msgstr "Zabbix braucht mindestens eine Hostgruppe."
+
+msgid "SNMP needs an SNMP profile."
+msgstr "SNMP braucht ein SNMP-Profil."
+
+msgid "New"
+msgstr "Neu"
+
+msgid "Changes pending"
+msgstr "Änderungen ausstehend"
+
+msgid "In sync"
+msgstr "Abgeglichen"
+
+msgid "Error"
+msgstr "Fehler"
+
+msgid "Not linked"
+msgstr "Nicht verknüpft"
+
+msgid "Suggestion"
+msgstr "Vorschlag"
+
+msgid "Disabled"
+msgstr "Deaktiviert"
+
+msgid "Empty: matching profile by role and platform"
+msgstr "Leer: passendes Profil nach Rolle und Plattform"
+
+msgid "state"
+msgstr "Status"
+
+msgid "message"
+msgstr "Meldung"
+
+msgid "ignored"
+msgstr "ignoriert"
+
+msgid "fetched host"
+msgstr "abgerufener Host"
+
+msgid "pending changes"
+msgstr "ausstehende Änderungen"
+
+msgid "rejected suggestions"
+msgstr "abgelehnte Vorschläge"
+
+msgid "trusted for the daily run"
+msgstr "für den Tageslauf freigegeben"
+
+msgid "last seen"
+msgstr "zuletzt gesehen"
+
+msgid "Zabbix host"
+msgstr "Zabbix-Host"
+
+msgid "Zabbix hosts"
+msgstr "Zabbix-Hosts"
+
+msgid "Add"
+msgstr "Hinzufügen"
+
+msgid "Sync overview"
+msgstr "Sync-Übersicht"
+
+msgid "Zabbix orphans"
+msgstr "Zabbix-Orphans"
+
+msgid "Monitoring profiles"
+msgstr "Monitoring-Profile"
+
+msgid "Zabbix catalog"
+msgstr "Zabbix-Katalog"
+
+msgid "Sync selected"
+msgstr "Ausgewählte synchronisieren"
+
+msgid "Ignore selected"
+msgstr "Ausgewählte ignorieren"
+
+msgid "Unignore selected"
+msgstr "Ausgewählte nicht mehr ignorieren"
+
+msgid "Not classified"
+msgstr "Nicht klassifiziert"
+
+msgid "Information"
+msgstr "Information"
+
+msgid "Warning"
+msgstr "Warnung"
+
+msgid "Average"
+msgstr "Mittel"
+
+msgid "High"
+msgstr "Hoch"
+
+msgid "Disaster"
+msgstr "Katastrophe"
+
+#, python-format
+msgid "Host %(id)s not found in Zabbix."
+msgstr "Host %(id)s in Zabbix nicht gefunden."
+
+msgid "No host group: no monitoring profile matches and no groups are set."
+msgstr "Keine Hostgruppe: kein Monitoring-Profil passt und es sind keine Gruppen gesetzt."
+
+msgid "No connection type: no monitoring profile matches and none is set."
+msgstr "Keine Verbindungsart: kein Monitoring-Profil passt und keine ist gesetzt."
+
+msgid "No primary IP address."
+msgstr "Keine primäre IP-Adresse."
+
+#, python-format
+msgid "Visible name: %(old)s → %(new)s"
+msgstr "Sichtbarer Name: %(old)s → %(new)s"
+
+msgid "Disable monitoring"
+msgstr "Monitoring deaktivieren"
+
+msgid "Enable monitoring"
+msgstr "Monitoring aktivieren"
+
+#, python-format
+msgid "Proxy: %(name)s"
+msgstr "Proxy: %(name)s"
+
+#, python-format
+msgid "Add %(type)s interface %(ip)s:%(port)s"
+msgstr "%(type)s-Interface %(ip)s:%(port)s hinzufügen"
+
+#, python-format
+msgid "%(type)s interface: %(old)s → %(new)s"
+msgstr "%(type)s-Interface: %(old)s → %(new)s"
+
+msgid "SNMP settings"
+msgstr "SNMP-Einstellungen"
+
+#, python-format
+msgid "Create host %(name)s"
+msgstr "Host %(name)s anlegen"
+
+msgid ""
+"A Zabbix host with the same name or IP exists: assign it on the orphans page "
+"instead of creating a new host."
+msgstr "Es gibt bereits einen Zabbix-Host mit gleichem Namen oder gleicher IP: ihn auf der Orphan-Seite zuordnen, statt einen neuen Host anzulegen."
+
+#, python-format
+msgid "You are not allowed to change %(obj)s."
+msgstr "Sie dürfen %(obj)s nicht ändern."
+
+msgid "This Zabbix host is already linked."
+msgstr "Dieser Zabbix-Host ist bereits verknüpft."
+
+#, python-format
+msgid "%(obj)s is already linked to Zabbix host %(host)s."
+msgstr "%(obj)s ist bereits mit dem Zabbix-Host %(host)s verknüpft."
+
+msgid "Online"
+msgstr "Online"
+
+msgid "Offline"
+msgstr "Offline"
+
+msgid "Unknown"
+msgstr "Unbekannt"
+
+msgid "Zabbix status"
+msgstr "Zabbix-Status"
+
+msgid "Host ID"
+msgstr "Host-ID"
+
+msgid "(no access)"
+msgstr "(kein Zugriff)"
+
+msgid "NetBox object"
+msgstr "NetBox-Objekt"
+
+msgid "Pending changes"
+msgstr "Ausstehende Änderungen"
+
+msgid "automatic"
+msgstr "automatisch"
+
+#, python-format
+msgid "+ %(n)d more"
+msgstr "+ %(n)d weitere"
+
+msgid "Visible name"
+msgstr "Sichtbarer Name"
+
+msgid "Interfaces"
+msgstr "Interfaces"
+
+#, python-format
+msgid "Assign %(name)s"
+msgstr "%(name)s zuordnen"
+
+#, python-format
+msgid ""
+"Zabbix host %(name)s (ID %(id)s) will be linked to the selected device or "
+"virtual machine. Its current host groups, templates and connection type are "
+"taken over as the object's Zabbix settings. Nothing is written to Zabbix "
+"now: the pending changes are shown in the sync overview and written when you "
+"sync the object."
+msgstr "Der Zabbix-Host %(name)s (ID %(id)s) wird mit dem gewählten Gerät bzw. der virtuellen Maschine verknüpft. Seine aktuellen Hostgruppen, Templates und die Verbindungsart werden als Zabbix-Einstellungen des Objekts übernommen. Nach Zabbix wird jetzt nichts geschrieben: Die ausstehenden Änderungen erscheinen in der Sync-Übersicht und werden geschrieben, wenn Sie das Objekt synchronisieren."
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "Assign"
+msgstr "Zuordnen"
+
+msgid "Reload from Zabbix"
+msgstr "Neu aus Zabbix laden"
+
+msgid "ID"
+msgstr "ID"
+
+msgid "Name"
+msgstr "Name"
+
+msgid "Proxies"
+msgstr "Proxys"
+
+msgid "Confirm"
+msgstr "Bestätigen"
+
+#, python-format
+msgid "Zabbix settings of %(obj)s"
+msgstr "Zabbix-Einstellungen von %(obj)s"
+
+msgid ""
+"Zabbix is not reachable, host groups and templates are shown by ID only:"
+msgstr "Zabbix ist nicht erreichbar, Hostgruppen und Templates werden nur mit ID angezeigt:"
+
+msgid "Empty fields take the value of the monitoring profile."
+msgstr "Leere Felder übernehmen den Wert des Monitoring-Profils."
+
+msgid "Save"
+msgstr "Speichern"
+
+msgid "Accept"
+msgstr "Übernehmen"
+
+msgid "Reject"
+msgstr "Ablehnen"
+
+msgid "Unignore"
+msgstr "Nicht mehr ignorieren"
+
+msgid "Ignore"
+msgstr "Ignorieren"
+
+msgid "Configure"
+msgstr "Konfigurieren"
+
+msgid "Open"
+msgstr "Offen"
+
+msgid "Fetch from Zabbix"
+msgstr "Aus Zabbix abrufen"
+
+msgid "Configuration"
+msgstr "Konfiguration"
+
+msgid "own"
+msgstr "eigene"
+
+msgid "Sync now"
+msgstr "Jetzt synchronisieren"
+
+msgid ""
+"Not monitored. No monitoring profile matches yet, or the object was not "
+"fetched since."
+msgstr "Nicht überwacht. Es passt noch kein Monitoring-Profil, oder das Objekt wurde seitdem nicht abgerufen."
+
+msgid ""
+"TLS certificate verification is off: anyone in the network path could "
+"intercept the API token. Set a CA bundle and enable verification."
+msgstr "Die TLS-Zertifikatsprüfung ist aus: Jeder im Netzwerkpfad könnte das API-Token abgreifen. CA-Bundle setzen und Prüfung aktivieren."
+
+msgid "Zabbix API"
+msgstr "Zabbix-API"
+
+msgid ""
+"The API token is read from the named environment variable of the NetBox and "
+"worker containers; it is never stored in the database."
+msgstr "Das API-Token wird aus der genannten Umgebungsvariable der NetBox- und Worker-Container gelesen und nie in der Datenbank gespeichert."
+
+msgid "Test connection"
+msgstr "Verbindung testen"
+
+msgid "Last daily sync"
+msgstr "Letzter Tageslauf"
+
+msgid "Host"
+msgstr "Host"
+
+msgid "Status"
+msgstr "Status"
+
+msgid "Maintenance"
+msgstr "Wartung"
+
+msgid "In maintenance"
+msgstr "In Wartung"
+
+msgid "Type"
+msgstr "Typ"
+
+msgid "Address"
+msgstr "Adresse"
+
+msgid "Availability"
+msgstr "Verfügbarkeit"
+
+msgid "main"
+msgstr "Standard"
+
+msgid "Available"
+msgstr "Verfügbar"
+
+msgid "Not available"
+msgstr "Nicht verfügbar"
+
+msgid "No interfaces (active agent checks only)"
+msgstr "Keine Interfaces (nur aktive Agent-Checks)"
+
+msgid "Open problems"
+msgstr "Offene Probleme"
+
+msgid "Severity"
+msgstr "Schweregrad"
+
+msgid "Problem"
+msgstr "Problem"
+
+msgid "Since"
+msgstr "Seit"
+
+msgid "Ack"
+msgstr "Bestätigt"
+
+msgid "No open problems"
+msgstr "Keine offenen Probleme"
+
+msgid "Active"
+msgstr "Aktiv"
+
+msgid ""
+"Reads all hosts from Zabbix and computes the pending changes. Nothing is "
+"changed in Zabbix until you sync selected objects."
+msgstr "Liest alle Hosts aus Zabbix und berechnet die ausstehenden Änderungen. In Zabbix wird nichts geändert, bis Sie ausgewählte Objekte synchronisieren."
+
+msgid "Settings saved."
+msgstr "Einstellungen gespeichert."
+
+#, python-format
+msgid "Connection failed: %(err)s"
+msgstr "Verbindung fehlgeschlagen: %(err)s"
+
+#, python-format
+msgid "Connected to Zabbix %(version)s, %(count)s hosts visible."
+msgstr "Verbunden mit Zabbix %(version)s, %(count)s Hosts sichtbar."
+
+msgid "Bulk requests"
+msgstr "Bulk-Anfragen"
+
+msgid "Community"
+msgstr "Community"
+
+msgid "Security name"
+msgstr "Security Name"
+
+msgid "Security level"
+msgstr "Security Level"
+
+msgid "Authentication protocol"
+msgstr "Authentifizierungsprotokoll"
+
+msgid "Authentication passphrase"
+msgstr "Authentifizierungs-Passphrase"
+
+msgid "Privacy protocol"
+msgstr "Verschlüsselungsprotokoll"
+
+msgid "Privacy passphrase"
+msgstr "Verschlüsselungs-Passphrase"
+
+msgid "Context name"
+msgstr "Context Name"
+
+msgid "Weight"
+msgstr "Gewichtung"
+
+msgid "Fetching from Zabbix enqueued. Nothing is changed in Zabbix yet."
+msgstr "Abruf aus Zabbix eingeplant. In Zabbix wird noch nichts geändert."
+
+msgid "No objects selected."
+msgstr "Keine Objekte ausgewählt."
+
+#, python-format
+msgid "Sync of %(count)d object(s) enqueued."
+msgstr "Abgleich von %(count)d Objekt(en) eingeplant."
+
+#, python-format
+msgid "%(count)d object(s) ignored."
+msgstr "%(count)d Objekt(e) ignoriert."
+
+#, python-format
+msgid "%(count)d object(s) no longer ignored."
+msgstr "%(count)d Objekt(e) werden nicht mehr ignoriert."
+
+#, python-format
+msgid "Stop ignoring %(name)s?"
+msgstr "%(name)s nicht mehr ignorieren?"
+
+#, python-format
+msgid ""
+"Ignore %(name)s? It is not written to Zabbix and not suggested, also not by "
+"the daily sync."
+msgstr "%(name)s ignorieren? Es wird nicht nach Zabbix geschrieben und nicht vorgeschlagen, auch nicht vom Tageslauf."
+
+#, python-format
+msgid "%(name)s linked to %(obj)s. Review the pending changes and sync."
+msgstr "%(name)s mit %(obj)s verknüpft. Ausstehende Änderungen prüfen und synchronisieren."
+
+#, python-format
+msgid ""
+"Reject %(obj)s as suggestion for %(name)s? It will not be suggested again."
+msgstr "%(obj)s als Vorschlag für %(name)s ablehnen? Es wird nicht erneut vorgeschlagen."
+
+#, python-format
+msgid "%(obj)s is not monitored: it is not active or has no primary IP."
+msgstr "%(obj)s wird nicht überwacht: Es ist nicht aktiv oder hat keine primäre IP."
+
+#, python-format
+msgid "Zabbix settings of %(obj)s saved. Sync to apply them."
+msgstr "Zabbix-Einstellungen von %(obj)s gespeichert. Zum Übernehmen synchronisieren."

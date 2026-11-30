@@ -1,0 +1,2 @@
+recursive-include netbox_zabbix/templates *
+recursive-include netbox_zabbix/locale *

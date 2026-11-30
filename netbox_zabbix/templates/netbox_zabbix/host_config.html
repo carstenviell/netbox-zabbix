@@ -1,0 +1,20 @@
+{% extends 'generic/_base.html' %}
+{% load i18n form_helpers %}
+{% block title %}{% blocktrans with obj=object %}Zabbix settings of {{ obj }}{% endblocktrans %}{% endblock %}
+{% block content %}
+  {% if form.catalog_error %}
+    <div class="alert alert-warning">{% trans "Zabbix is not reachable, host groups and templates are shown by ID only:" %} {{ form.catalog_error }}</div>
+  {% endif %}
+  <form method="post" class="object-edit mt-3">
+    {% csrf_token %}
+    <div class="card mb-3">
+      <div class="card-body">
+        <p class="text-muted">{% trans "Empty fields take the value of the monitoring profile." %}</p>
+        {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+        {% for field in form %}{% render_field field %}{% endfor %}
+      </div>
+    </div>
+    <a href="{{ object.get_absolute_url }}" class="btn btn-outline-secondary">{% trans "Cancel" %}</a>
+    <button type="submit" class="btn btn-primary">{% trans "Save" %}</button>
+  </form>
+{% endblock %}
