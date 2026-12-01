@@ -29,5 +29,6 @@ urlpatterns = (
     path('orphans/<int:pk>/assign/', views.AssignView.as_view(), name='assign'),
     path('orphans/<int:pk>/reject/', views.RejectSuggestionView.as_view(), name='reject_suggestion'),
 
+    path('goto/', views.GotoView.as_view(), name='goto'),
     path('config/<str:kind>/<int:pk>/', views.HostConfigView.as_view(), name='host_config'),
 )

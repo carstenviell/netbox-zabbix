@@ -86,8 +86,8 @@ class ZabbixSettings(NetBoxModel):
 
     @property
     def search_url(self):
-        """Value of the global fallback macro {$NETBOX_URL} in Zabbix."""
-        return f"{self.netbox_url.rstrip('/')}/search/?q=" if self.netbox_url else ''
+        """Value of the global fallback macro {$NETBOX_URL} in Zabbix (GotoView: matching object, else search)."""
+        return f"{self.netbox_url.rstrip('/')}{reverse('plugins:netbox_zabbix:goto')}?q=" if self.netbox_url else ''
 
 
 class SNMPProfile(NetBoxModel):

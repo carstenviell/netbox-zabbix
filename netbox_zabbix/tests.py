@@ -70,6 +70,9 @@ class FakeClient:
             return {'hostids': [hostid]}
         if method == 'host.update':
             host = self.hosts[params['hostid']]
+            if {'templateid': '10002'} in params.get('templates', []) and \
+                    not any(str(i['type']) == '2' for i in host['interfaces']):
+                raise ZabbixError('a host interface of type "SNMP" is required')
             for key, target in (('name', 'name'), ('groups', 'hostgroups'), ('templates', 'parentTemplates'),
                                 ('tags', 'tags')):
                 if key in params:
@@ -214,6 +217,18 @@ class SyncTests(Base):
         self.assertEqual(ZabbixHost.objects.get(hostid='11').state, 'orphan')
         self.assertNotIn('host.create', client.methods())  # fetch never writes
 
+    def test_suggestion_by_normalized_name(self):
+        zbx = self.device('zabbix-server', '10.0.0.9/24', self.dev.site, self.dev.device_type, self.server_role)
+        self.fetch(FakeClient([zhost('13', 'Zabbix server', '127.0.0.1'), zhost('14', 'SRV01.example.com', '127.0.0.2')]))
+        self.assertEqual(ZabbixHost.objects.get(hostid='13').suggested_device, zbx)
+        self.assertEqual(ZabbixHost.objects.get(hostid='14').suggested_device, self.dev)
+
+    def test_normalized_name_ambiguous_gives_no_suggestion(self):
+        self.device('Zabbix_Server', '10.0.0.8/24', self.dev.site, self.dev.device_type, self.server_role)
+        self.device('zabbix-server', '10.0.0.9/24', self.dev.site, self.dev.device_type, self.server_role)
+        self.fetch(FakeClient([zhost('13', 'Zabbix server', '127.0.0.1')]))
+        self.assertIsNone(ZabbixHost.objects.get(hostid='13').suggested_device)
+
     def test_suggestion_by_ip_and_reject(self):
         self.fetch(FakeClient([zhost('12', 'other-name', '10.0.0.1')]))
         orphan = ZabbixHost.objects.get(hostid='12')
@@ -273,6 +288,24 @@ class SyncTests(Base):
         self.assertEqual(self.sw.custom_field_data[CF_HOSTID], 30)
         with self.assertRaises(ValidationError):
             assign(ZabbixHost.objects.get(hostid='30'), self.dev)
+
+    def test_assign_empty_host_takes_profile(self):
+        empty = zhost('31', 'DIST--Sw.01', '', groups=('5',), templates=())
+        empty['interfaces'] = []
+        active = zhost('32', 'active-only', '', templates=('10001',))
+        active['interfaces'] = []
+        client = FakeClient([empty, active])
+        self.fetch(client)
+        self.assertEqual(assign(ZabbixHost.objects.get(hostid='32'), self.dev).interface_type, 'agent_active')
+        row = assign(ZabbixHost.objects.get(hostid='31'), self.sw)
+        self.assertEqual(row.interface_type, '')
+        with changelog_context(None):
+            apply([row], client, LOG)
+        row.refresh_from_db()
+        self.assertEqual(row.state, 'ok', row.message)
+        calls = dict(client.calls)
+        self.assertEqual(calls['host.update']['templates'], [{'templateid': '10002'}])
+        self.assertEqual((calls['hostinterface.create']['type'], calls['hostinterface.create']['ip']), (2, '10.0.0.2'))
 
     def set_netbox_url(self):
         settings = ZabbixSettings.load()
@@ -412,6 +445,14 @@ class ViewTests(Base):
         self.assertEqual(response.status_code, 200, url)
         return response.content.decode()
 
+    def test_goto_opens_matching_object_else_search(self):
+        zbx = self.device('zabbix-server', '10.0.0.9/24', self.dev.site, self.dev.device_type, self.server_role)
+        url = reverse('plugins:netbox_zabbix:goto')
+        self.assertRedirects(self.client.get(url, {'q': 'Zabbix server'}), zbx.get_absolute_url(),
+                             fetch_redirect_response=False)
+        response = self.client.get(url, {'q': 'unknown host'})
+        self.assertEqual(response.url, reverse('search') + '?q=unknown+host')
+
     def test_sync_overview_with_rows(self):
         html = self.get(reverse('plugins:netbox_zabbix:zabbixhost_list'))
         self.assertIn('sw01', html)
@@ -476,6 +517,14 @@ class SecurityTests(Base):
         grant(self.user, Device, ['view', 'change'])
         grant(self.user, ZabbixHost, ['view', 'change'])
         self.client.force_login(self.user)
+
+    def test_goto_respects_view_constraints(self):
+        other = User.objects.create_user('restricted')
+        grant(other, Device, ['view'], constraints={'name': 'sw01'})
+        self.client.force_login(other)
+        url = reverse('plugins:netbox_zabbix:goto')
+        self.assertEqual(self.client.get(url, {'q': 'SRV01'}).url, reverse('search') + '?q=SRV01')
+        self.assertEqual(self.client.get(url, {'q': 'SW 01'}).url, self.sw.get_absolute_url())
 
     def test_medium01_group_override_needs_profile_permission(self):
         url = reverse('plugins:netbox_zabbix:host_config', args=['device', self.dev.pk])

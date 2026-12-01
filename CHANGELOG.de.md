@@ -6,6 +6,15 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Ve
 
 ## [Unveröffentlicht]
 
+## [0.3.0] – 2026-12-01
+### Geändert
+- Der NetBox-Link für Hosts, die nicht aus NetBox stammen, braucht keinen exakten Namen mehr: Die neue Seite `/plugins/zabbix/goto/?q=<host>` vergleicht Namen ohne Groß-/Kleinschreibung und ohne Trennzeichen (`Zabbix server` = `zabbix-server`), ein FQDN passt auch zum Kurznamen (`srv01.example.com` = `srv01`). Bei genau einem Treffer öffnet sich das Objekt, sonst wie bisher die NetBox-Suche. Das globale Zabbix-Makro `{$NETBOX_URL}` einmalig auf `https://<ihre-netbox>/plugins/zabbix/goto/?q=` umstellen (steht auf der Einstellungsseite).
+- Orphan-Vorschläge nach Namen nutzen denselben Vergleich, dadurch erhalten mehr Zabbix-Hosts einen Vorschlag.
+
+### Behoben
+- Das Zuordnen eines Zabbix-Hosts ohne Interface und ohne Templates ließ den ersten Sync scheitern (z. B. „a host interface of type SNMP is required“), und es wurde keine IP gesetzt: Die leere Template-Liste kam aus dem Monitoring-Profil, die Verbindungsart war aber fest auf „nur aktiver Agent“ gesetzt. Ein solcher Host übernimmt jetzt auch die Verbindungsart aus dem Profil, der Sync legt also das Interface mit der NetBox-IP an. Hosts ohne Interface, aber mit Templates bleiben „nur aktiver Agent“.
+- Der Sync eines bestehenden Hosts legt das Interface jetzt an bzw. ändert es, bevor Templates verknüpft werden. Vorher lehnte Zabbix Templates ab, die eine noch fehlende Interface-Art brauchen (z. B. SNMP).
+
 ## [0.2.0] – 2026-11-30
 ### Neu
 - Von NetBox synchronisierte Hosts erhalten das Tag `netbox` mit dem Datum der Übernahme durch NetBox (einmal gesetzt, nie geändert; andere Tags bleiben).

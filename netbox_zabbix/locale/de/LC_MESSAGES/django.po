@@ -619,8 +619,8 @@ msgstr "In neuem Fenster öffnen"
 
 msgid ""
 "Administration → Macros → global macro (link for hosts that do not come from "
-"NetBox: search by host name):"
-msgstr "Administration → Macros → globales Makro (Link für Hosts, die nicht aus NetBox stammen: Suche nach Hostname):"
+"NetBox: object with matching host name, otherwise search):"
+msgstr "Administration → Macros → globales Makro (Link für Hosts, die nicht aus NetBox stammen: Objekt mit passendem Hostnamen, sonst Suche):"
 
 msgid "Macro"
 msgstr "Makro"

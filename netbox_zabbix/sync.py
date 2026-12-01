@@ -15,7 +15,6 @@ from datetime import datetime, timezone as dt_timezone
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.db.models import Q
-from django.db.models.functions import Lower
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
@@ -431,15 +430,32 @@ def suggest():
     return blocked
 
 
+def name_keys(name):
+    """Comparison keys of a host name: lower case without separators ('Zabbix server' == 'zabbix-server'),
+    plus the first label of an FQDN ('srv01.example.com' == 'srv01')."""
+    name = (name or '').lower()
+    keys = {re.sub(r'[^a-z0-9]', '', name)}
+    if not valid_ip(name):
+        keys.add(re.sub(r'[^a-z0-9]', '', name.split('.')[0]))
+    return keys - {''}
+
+
+def name_matches(qs, names):
+    """PKs of the objects in qs whose name matches one of names (see name_keys)."""
+    keys = set().union(*(name_keys(n) for n in names))
+    # ponytail: scans all names per call (O(n)); fine for thousands of objects, use a stored key column beyond
+    return [pk for pk, name in qs.values_list('pk', 'name') if keys & name_keys(name)]
+
+
 def _match(row, linked):
-    host_names = {row.data.get('host', '').lower(), row.data.get('name', '').lower()} - {''}
+    host_names = {row.data.get('host', ''), row.data.get('name', '')} - {''}
     ips = {i.get('ip') for i in row.data.get('interfaces') or [] if valid_ip(i.get('ip') or '')}
     for by_name in (True, False):
         found = []
         for field, model in TARGETS:
             qs = model.objects.exclude(pk__in=linked[field])
             if by_name:
-                qs = qs.annotate(lname=Lower('name')).filter(lname__in=host_names)
+                qs = qs.filter(pk__in=name_matches(qs, host_names))
             else:
                 q = Q()
                 for ip in ips:
@@ -484,6 +500,15 @@ def update(client, link, want):
     """Only what differs. The technical host name is never changed (active agents rely on it). Templates are
     replaced: removed ones are unlinked, not cleared, so collected data stays."""
     have = current(link.data, want.get('interface', {}).get('type'))
+    # interface first: Zabbix refuses to link e.g. an SNMP template to a host without SNMP interface
+    if 'interface' in want:
+        iface = main_interface(link.data, want['interface']['type'])
+        if iface is None:  # main interface of this type missing: add it, existing interfaces stay
+            client.call('hostinterface.create', {'hostid': link.hostid, **interface_params(want['interface'])})
+        else:
+            changed = interface_diff(want['interface'], current(link.data, want['interface']['type'])['interface'])
+            if changed:  # update in place: items keep referring to the interface
+                client.call('hostinterface.update', {'interfaceid': iface['interfaceid'], 'useip': 1, **changed})
     params = {}
     if want['name'] != have['name']:
         params['name'] = want['name']
@@ -505,14 +530,6 @@ def update(client, link, want):
             client.call('usermacro.update', {'hostmacroid': have['macroid'], 'value': want['link']})
         else:
             client.call('usermacro.create', {'hostid': link.hostid, 'macro': MACRO, 'value': want['link']})
-    if 'interface' in want:
-        iface = main_interface(link.data, want['interface']['type'])
-        if iface is None:  # main interface of this type missing: add it, existing interfaces stay
-            client.call('hostinterface.create', {'hostid': link.hostid, **interface_params(want['interface'])})
-        else:
-            changed = interface_diff(want['interface'], current(link.data, want['interface']['type'])['interface'])
-            if changed:  # update in place: items keep referring to the interface
-                client.call('hostinterface.update', {'interfaceid': iface['interfaceid'], 'useip': 1, **changed})
 
 
 def apply(links, client, logger, user=None):
@@ -614,7 +631,9 @@ def assign(link, target):
     link.groupids = ids(g['groupid'] for g in data.get('hostgroups') or [])
     link.templateids = ids(t['templateid'] for t in data.get('parentTemplates') or [])
     iface = next((main_interface(data, code) for code in ('1', '2', '3', '4') if main_interface(data, code)), None)
-    link.interface_type = CODE_TYPES[str(iface['type'])] if iface else 'agent_active'
+    # no interface: active agent only if the host monitors something; an empty host takes the profile's
+    # connection type, like its empty template list does (else: SNMP templates without SNMP interface)
+    link.interface_type = CODE_TYPES[str(iface['type'])] if iface else ('agent_active' if link.templateids else '')
     link.port = int(iface['port']) if iface and str(iface.get('port', '')).isdigit() else None
     link.snmp_profile = matching_snmp_profile(iface.get('details') or {}) if iface and str(iface['type']) == '2' \
         else None

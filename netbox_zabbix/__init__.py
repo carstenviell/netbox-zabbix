@@ -6,7 +6,7 @@ class ZabbixConfig(PluginConfig):
     name = 'netbox_zabbix'
     verbose_name = 'Zabbix'
     description = 'Provision devices and VMs as Zabbix hosts (groups, templates, agent/SNMP interfaces), live status.'
-    version = '0.2.0'
+    version = '0.3.0'
     author = 'Carsten Viell'
     base_url = 'zabbix'
     min_version = '4.7.0'

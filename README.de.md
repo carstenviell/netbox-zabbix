@@ -145,10 +145,10 @@ dafür keine zusätzlichen Rechte):
 
 1. *Alerts → Scripts → Create script*: Name `NetBox`, Bereich *Manual host action*, Typ *URL*,
    URL `{$NETBOX_URL}{HOST.HOST}`, *Open in new window*.
-2. *Administration → Macros*: globales Makro `{$NETBOX_URL}` = `https://<ihre-netbox>/search/?q=`.
+2. *Administration → Macros*: globales Makro `{$NETBOX_URL}` = `https://<ihre-netbox>/plugins/zabbix/goto/?q=`.
 
 NetBox-Hosts überschreiben das globale Makro mit dem Direktlink (der angehängte Hostname ist ein ignorierter
-Query-Parameter). Bei allen anderen Hosts sucht der Menüeintrag in NetBox nach dem Hostnamen. Die
+Query-Parameter). Bei allen anderen Hosts öffnet der Menüeintrag das NetBox-Gerät bzw. die VM mit passendem Namen (Groß-/Kleinschreibung und Trennzeichen zählen nicht, `Zabbix server` = `zabbix-server`; ein FQDN passt auch zum Kurznamen). Bei keinem oder mehreren Treffern öffnet sich die NetBox-Suche. Die
 Einstellungsseite zeigt die exakten Werte.
 
 ## Benutzung

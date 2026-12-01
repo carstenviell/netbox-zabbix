@@ -20,7 +20,7 @@ from netbox.ui import attrs, layout
 from netbox.ui.panels import CommentsPanel, ObjectAttributesPanel, ObjectsTablePanel
 from netbox.views import generic
 from utilities.request import safe_for_redirect
-from utilities.views import ViewTab, register_model_view
+from utilities.views import ConditionalLoginRequiredMixin, ViewTab, register_model_view
 from virtualization.models import VirtualMachine
 
 from . import filtersets, forms, tables
@@ -28,7 +28,7 @@ from .client import ZabbixClient, ZabbixError
 from .jobs import ZabbixSyncJob
 from .models import MonitoringProfile, SNMPProfile, ZabbixHost, ZabbixSettings
 from .object_actions import BulkIgnoreSelected, BulkSyncSelected, BulkUnignoreSelected
-from .sync import (assign, catalog, config_row, effective, evaluate, field_of, live_status, names,
+from .sync import (assign, catalog, config_row, effective, evaluate, field_of, live_status, name_matches, names,
                    reject_suggestion, safe_catalog)
 
 CHANGE = 'netbox_zabbix.change_zabbixhost'
@@ -389,6 +389,20 @@ class RejectSuggestionView(OrphanRowMixin, View):
 
 
 # -- device / VM pages ---------------------------------------------------------------------------
+class GotoView(ConditionalLoginRequiredMixin, View):
+    """Target of the Zabbix URL script for hosts without own link: opens the one Device/VM whose name matches
+    (see sync.name_keys), otherwise the NetBox search."""
+    def get(self, request):
+        q = request.GET.get('q', '').strip()
+        found = []
+        for model in TARGET_MODELS.values():
+            qs = model.objects.restrict(request.user, 'view')
+            found += list(qs.filter(pk__in=name_matches(qs, [q]))[:2]) if q else []
+        if len(found) == 1:
+            return redirect(found[0].get_absolute_url())
+        return redirect(reverse('search') + '?' + urlencode({'q': q}))
+
+
 class HostConfigView(PermissionRequiredMixin, View):
     """Overrides of one device/VM (profile, groups, templates, connection type, SNMP profile)."""
     permission_required = CHANGE

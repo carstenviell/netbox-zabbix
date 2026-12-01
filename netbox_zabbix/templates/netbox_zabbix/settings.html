@@ -40,10 +40,10 @@
             <tr><th>{% trans "Open in new window" %}</th><td>✓</td></tr>
           </table>
         </li>
-        <li>{% trans "Administration → Macros → global macro (link for hosts that do not come from NetBox: search by host name):" %}
+        <li>{% trans "Administration → Macros → global macro (link for hosts that do not come from NetBox: object with matching host name, otherwise search):" %}
           <table class="table table-sm mt-1 mb-0">
             <tr><th>{% trans "Macro" %}</th><td><code>{$NETBOX_URL}</code></td></tr>
-            <tr><th>{% trans "Value" %}</th><td><code>{{ settings.search_url|default:"https://netbox.example.local/search/?q=" }}</code></td></tr>
+            <tr><th>{% trans "Value" %}</th><td><code>{{ settings.search_url|default:"https://netbox.example.local/plugins/zabbix/goto/?q=" }}</code></td></tr>
           </table>
         </li>
       </ol>

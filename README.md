@@ -140,10 +140,10 @@ create once in Zabbix (as Super admin; the plugin token needs no extra permissio
 
 1. *Alerts → Scripts → Create script*: name `NetBox`, scope *Manual host action*, type *URL*,
    URL `{$NETBOX_URL}{HOST.HOST}`, *Open in new window*.
-2. *Administration → Macros*: global macro `{$NETBOX_URL}` = `https://<your-netbox>/search/?q=`.
+2. *Administration → Macros*: global macro `{$NETBOX_URL}` = `https://<your-netbox>/plugins/zabbix/goto/?q=`.
 
 NetBox hosts override the global macro with the direct link (the appended host name is an ignored query
-parameter). For all other hosts the menu entry searches NetBox by host name. The settings page shows the
+parameter). For all other hosts the menu entry opens the NetBox device/VM with a matching name (case and separators are ignored, `Zabbix server` = `zabbix-server`; an FQDN also matches its short name). With no or several matches it opens the NetBox search. The settings page shows the
 exact values.
 
 ## Usage
